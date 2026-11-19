@@ -58,7 +58,11 @@ typedef enum
     PKALGO_X25519,
     PKALGO_X448,
     PKALGO_ED25519,
-    PKALGO_ED448
+    PKALGO_ED448,
+    PKALGO_MLDSA65,
+    PKALGO_MLDSA87,
+    PKALGO_MLKEM768,
+    PKALGO_MLKEM1024
   }
 pkalgo_t;
 
@@ -79,6 +83,7 @@ struct algo_table_s {
 
 /* Special values for the supported field.  */
 #define SUPPORTED_RSAPSS 2
+#define SUPPORTED_COMPOSITE 3
 
 
 static const struct algo_table_s pk_algo_table[] = {
@@ -132,6 +137,49 @@ static const struct algo_table_s pk_algo_table[] = {
     "1.3.101.113", /* Ed448 */
     "\x2b\x65\x71", 3,
     1, PKALGO_ED448, "ecc", "q", "\x80" },
+
+  { /* 2.16.us.1.gov.csor.nistAlgorithm.sigAlgs.id-ml-dsa-65 */
+    "2.16.840.1.101.3.4.3.18",
+    "\x60\x86\x48\x01\x65\x03\x04\x03\x12", 9,
+    1, PKALGO_MLDSA65, "dilithium3", "p", "\x80" },
+
+  { /* 2.16.us.1.gov.csor.nistAlgorithm.sigAlgs.id-ml-dsa-87 */
+    "2.16.840.1.101.3.4.3.19",
+    "\x60\x86\x48\x01\x65\x03\x04\x03\x13", 9,
+    1, PKALGO_MLDSA87, "dilithium5", "p", "\x80" },
+
+  { /* MLKEM768-ECDH-P256-SHA3-256 */
+    "1.3.6.1.5.5.7.6.59",
+    "\x2b\x06\x01\x05\x05\x07\x06\x3b", 8,
+    SUPPORTED_COMPOSITE, PKALGO_MLKEM768, "nistp256"
+    /*      First algo --^   Second algo --^
+     * No element or ctrl strings are given because the dedicated code
+     * is used for building the keyinfo.  */         },
+
+  { /* MLKEM768-ECDH-P384-SHA3-256 */
+    "1.3.6.1.5.5.7.6.60",
+    "\x2b\x06\x01\x05\x05\x07\x06\x3c", 8,
+    SUPPORTED_COMPOSITE, PKALGO_MLKEM768, "nistp384" },
+
+  { /* MLKEM768-ECDH-brainpoolP256r1-SHA3-256 */
+    "1.3.6.1.5.5.7.6.61",
+    "\x2b\x06\x01\x05\x05\x07\x06\x3d", 8,
+    SUPPORTED_COMPOSITE, PKALGO_MLKEM768, "bp256" },
+
+  { /* MLKEM1024-ECDH-P384-SHA3-256 */
+    "1.3.6.1.5.5.7.6.63",
+    "\x2b\x06\x01\x05\x05\x07\x06\x3f", 8,
+    SUPPORTED_COMPOSITE, PKALGO_MLKEM1024, "nistp384" },
+
+  { /* MLKEM1024-ECDH-brainpoolP384r1-SHA3-256 */
+    "1.3.6.1.5.5.7.6.64",
+    "\x2b\x06\x01\x05\x05\x07\x06\x40", 8,
+    SUPPORTED_COMPOSITE, PKALGO_MLKEM1024, "bp384" },
+
+  { /* MLKEM1024-ECDH-P521-SHA3-256 */
+    "1.3.6.1.5.5.7.6.66",
+    "\x2b\x06\x01\x05\x05\x07\x06\x42", 8,
+    SUPPORTED_COMPOSITE, PKALGO_MLKEM1024, "nistp521" },
 
   {NULL}
 };
@@ -283,6 +331,16 @@ static const struct algo_table_s sig_algo_table[] = {
     "1.3.101.113", /* Ed448 */
     "\x2b\x65\x71", 3,
     1, PKALGO_ED448, "eddsa", "", "", NULL, NULL, NULL },
+
+  { /* 2.16.us.1.gov.csor.nistAlgorithm.sigAlgs.id-ml-dsa-65 */
+    "2.16.840.1.101.3.4.3.18",
+    "\x60\x86\x48\x01\x65\x03\x04\x03\x12", 9,
+    1, PKALGO_MLDSA65, "dilithium3", "s", "\x80" },
+
+  { /* 2.16.us.1.gov.csor.nistAlgorithm.sigAlgs.id-ml-dsa-87 */
+    "2.16.840.1.101.3.4.3.19",
+    "\x60\x86\x48\x01\x65\x03\x04\x03\x13", 9,
+    1, PKALGO_MLDSA87, "dilithium5", "s", "\x80" },
 
   {NULL}
 };
@@ -883,6 +941,8 @@ _ksba_keyinfo_to_sexp (const unsigned char *der, size_t derlen,
   const unsigned char *ctrl;
   const char *elem;
   struct stringbuf sb;
+  int sb_initialized = 0;
+  int is_composite;
 
   *r_string = NULL;
 
@@ -912,6 +972,9 @@ _ksba_keyinfo_to_sexp (const unsigned char *der, size_t derlen,
   if (!pk_algo_table[algoidx].supported)
     return gpg_error (GPG_ERR_UNSUPPORTED_ALGORITHM);
 
+  /* Composite algorithms are stored deserialized in the keyinfo. */
+  is_composite = (pk_algo_table[algoidx].supported == SUPPORTED_COMPOSITE);
+
   if (parm_off && parm_len && parm_type == TYPE_OBJECT_ID)
     parm_oid = ksba_oid_to_str (der+parm_off, parm_len);
   else if (parm_off && parm_len)
@@ -938,41 +1001,113 @@ _ksba_keyinfo_to_sexp (const unsigned char *der, size_t derlen,
                         __func__);
     }
 
-  /* fixme: we should calculate the initial length form the size of the
+  /* fixme: we should calculate the initial length from the size of the
      sequence, so that we don't need a realloc later */
-  init_stringbuf (&sb, 100);
-  put_stringbuf (&sb, "(10:public-key(");
-
-  /* fixme: we can also use the oidstring here and prefix it with
-     "oid." - this way we can pass more information into Libgcrypt or
-     whatever library is used */
-  put_stringbuf_sexp (&sb, pk_algo_table[algoidx].algo_string);
-
-  /* Insert the curve name for ECC. */
-  if (pk_algo_table[algoidx].pkalgo == PKALGO_ECC && parm_oid)
+  if (is_composite)
     {
-      put_stringbuf (&sb, "(");
-      put_stringbuf_sexp (&sb, "curve");
-      put_stringbuf_sexp (&sb, parm_oid);
-      put_stringbuf (&sb, ")");
-      got_curve = 1;
+      init_stringbuf (&sb, 4096);
+      sb_initialized = 1;
+      put_stringbuf (&sb, "(13:composite-key");
+
+      if (pk_algo_table[algoidx].pkalgo == PKALGO_MLKEM768
+          || pk_algo_table[algoidx].pkalgo == PKALGO_MLKEM1024)
+        {
+          size_t mlkem_len = (pk_algo_table[algoidx].pkalgo
+                              == PKALGO_MLKEM768)? 1184 : 1568;
+
+          if (derlen < mlkem_len)
+            {
+              gpgrt_log_info ("%s: error: ML-KEM key too short (%zu)\n",
+                              __func__, derlen);
+              err = gpg_error (GPG_ERR_INV_KEYINFO);
+              goto leave;
+            }
+          put_stringbuf (&sb, "(");
+          put_stringbuf_sexp (&sb, "public-key");
+          put_stringbuf (&sb, "(");
+          put_stringbuf_sexp (&sb, mlkem_len == 1184? "kyber768":"kyber1024");
+          put_stringbuf (&sb, "(");
+          put_stringbuf_sexp (&sb, "p");
+          put_stringbuf_mem_sexp (&sb, der, mlkem_len);
+          put_stringbuf (&sb, ")))");
+          der += mlkem_len;
+          derlen -= mlkem_len;
+
+          /* Do a simple check on the minimal length for a curve
+           * (nistp256) and that we have an odd number of octets which
+           * start with 0x04.  This will need adjustments for X25519
+           * and X448.  */
+          if (derlen < 1+32+32 || !(derlen & 1) || *der != 0x04)
+            {
+              gpgrt_log_info ("%s: error: ECC part is invalid (n=%zu)\n",
+                              __func__, derlen);
+              err = gpg_error (GPG_ERR_INV_KEYINFO);
+              goto leave;
+            }
+
+          put_stringbuf (&sb, "(");
+          put_stringbuf_sexp (&sb, "public-key");
+          put_stringbuf (&sb, "(");
+          put_stringbuf_sexp (&sb, "ecdh");
+          put_stringbuf (&sb, "(");
+          put_stringbuf_sexp (&sb, "curve");
+          put_stringbuf_sexp (&sb, pk_algo_table[algoidx].algo_string);
+          put_stringbuf (&sb, ")(");
+          put_stringbuf_sexp (&sb, "q");
+          put_stringbuf_mem_sexp (&sb, der, derlen);
+          put_stringbuf (&sb, ")))");
+
+        }
+      else
+        {
+          gpgrt_log_error ("%s: error: unknown composite algorithm\n",
+                           __func__);
+          err = gpg_error (GPG_ERR_INV_KEYINFO);
+          goto leave;
+        }
     }
-  else if (pk_algo_table[algoidx].pkalgo == PKALGO_ED25519
-           || pk_algo_table[algoidx].pkalgo == PKALGO_ED448
-           || pk_algo_table[algoidx].pkalgo == PKALGO_X25519
-           || pk_algo_table[algoidx].pkalgo == PKALGO_X448)
+  else
     {
-      put_stringbuf (&sb, "(");
-      put_stringbuf_sexp (&sb, "curve");
-      put_stringbuf_sexp (&sb, pk_algo_table[algoidx].oidstring);
-      put_stringbuf (&sb, ")");
+      init_stringbuf (&sb, 100);
+      sb_initialized = 1;
+      put_stringbuf (&sb, "(10:public-key(");
+      /* fixme: we can also use the oidstring here and prefix it with
+       * "oid." - this way we can pass more information into Libgcrypt
+       * or whatever library is used */
+      put_stringbuf_sexp (&sb, pk_algo_table[algoidx].algo_string);
+
+      /* Insert the curve name for ECC. */
+      if (pk_algo_table[algoidx].pkalgo == PKALGO_ECC && parm_oid)
+        {
+          put_stringbuf (&sb, "(");
+          put_stringbuf_sexp (&sb, "curve");
+          put_stringbuf_sexp (&sb, parm_oid);
+          put_stringbuf (&sb, ")");
+          got_curve = 1;
+        }
+      else if (pk_algo_table[algoidx].pkalgo == PKALGO_ED25519
+               || pk_algo_table[algoidx].pkalgo == PKALGO_ED448
+               || pk_algo_table[algoidx].pkalgo == PKALGO_X25519
+               || pk_algo_table[algoidx].pkalgo == PKALGO_X448)
+        {
+          put_stringbuf (&sb, "(");
+          put_stringbuf_sexp (&sb, "curve");
+          put_stringbuf_sexp (&sb, pk_algo_table[algoidx].oidstring);
+          put_stringbuf (&sb, ")");
+          if (pk_algo_table[algoidx].pkalgo == PKALGO_ED25519)
+            put_stringbuf (&sb, "(5:flags5:eddsa)");
+          else if (pk_algo_table[algoidx].pkalgo == PKALGO_X25519)
+            put_stringbuf (&sb, "(5:flags9:djb-tweak)");
+        }
     }
 
   /* If parameters are given and we have a description for them, parse
-     them. */
-  if (parmder && parmderlen
-      && pk_algo_table[algoidx].parmelem_string
-      && pk_algo_table[algoidx].parmctrl_string)
+   * them.  */
+  if (is_composite)
+    ; /* Ignore for composite algorithms. */
+  else if (parmder && parmderlen
+           && pk_algo_table[algoidx].parmelem_string
+           && pk_algo_table[algoidx].parmctrl_string)
     {
       elem = pk_algo_table[algoidx].parmelem_string;
       ctrl = pk_algo_table[algoidx].parmctrl_string;
@@ -1041,7 +1176,11 @@ _ksba_keyinfo_to_sexp (const unsigned char *der, size_t derlen,
   /* FIXME: We don't release the stringbuf in case of error
      better let the macro jump to a label */
   elem = pk_algo_table[algoidx].elem_string;
+  if (!elem)
+    elem = "";
   ctrl = pk_algo_table[algoidx].ctrl_string;
+  if (!ctrl)
+    ctrl = "";
   for (; *elem; ctrl++, elem++)
     {
       int is_int;
@@ -1081,14 +1220,22 @@ _ksba_keyinfo_to_sexp (const unsigned char *der, size_t derlen,
           put_stringbuf (&sb, ")");
         }
     }
-  put_stringbuf (&sb, "))");
-  xfree (parm_oid);
+
+  put_stringbuf (&sb, "))");  /* Final closing. */
 
   *r_string = get_stringbuf (&sb);
   if (!*r_string)
-    return gpg_error (GPG_ERR_ENOMEM);
+    {
+      err =  gpg_error_from_syserror ();
+      goto leave;
+    }
+  err = 0;
 
-  return 0;
+ leave:
+  if (sb_initialized)
+    deinit_stringbuf (&sb);
+  xfree (parm_oid);
+  return err;
 }
 
 
@@ -1167,6 +1314,8 @@ _ksba_keyinfo_from_sexp (ksba_const_sexp_t sexp, int algoinfomode,
   unsigned long n;
   const char *algo_oid;
   char *curve_oid = NULL;
+  const unsigned char *curve_name = NULL;
+  int curve_namelen;
   pkalgo_t pkalgo, force_pkalgo;
   int i;
   struct {
@@ -1181,6 +1330,8 @@ _ksba_keyinfo_from_sexp (ksba_const_sexp_t sexp, int algoinfomode,
   ksba_der_t dbld2 = NULL;
   unsigned char *tmpder;
   size_t tmpderlen;
+  int is_composite = 0;
+  int in_secondpart = 0;
 
   if (!sexp)
     return gpg_error (GPG_ERR_INV_VALUE);
@@ -1200,6 +1351,23 @@ _ksba_keyinfo_from_sexp (ksba_const_sexp_t sexp, int algoinfomode,
     s += 7;
   else if (n == 10 || !memcmp (s, "public-key", 10))
     s += 10;
+  else if (n == 13 || !memcmp (s, "composite-key", 13))
+    {
+      is_composite = 1;
+      s += 13;
+      if (*s != '(')
+        return gpg_error (GPG_ERR_INV_SEXP);
+      s++;
+      n = strtoul (s, &endp, 10);
+      s = endp;
+      if (!n || *s != ':')
+        return gpg_error (GPG_ERR_INV_SEXP); /* No empty lengths.  */
+      s++;
+      if (n == 10 || !memcmp (s, "public-key", 10))
+        s += 10;
+      else
+        return gpg_error (GPG_ERR_UNKNOWN_SEXP);
+    }
   else
     return gpg_error (GPG_ERR_UNKNOWN_SEXP);
 
@@ -1216,12 +1384,21 @@ _ksba_keyinfo_from_sexp (ksba_const_sexp_t sexp, int algoinfomode,
 
   algo_oid = oid_from_buffer (s, n, &pkalgo, algoinfomode);
   if (!algo_oid)
-    return gpg_error (GPG_ERR_UNSUPPORTED_ALGORITHM);
+    {
+      if (n == 8 && !strncmp (s, "kyber768", 8))
+        pkalgo = PKALGO_MLKEM768;
+      else if (n == 9 && !strncmp (s, "kyber1024", 9))
+        pkalgo = PKALGO_MLKEM1024;
+      else
+        return gpg_error (GPG_ERR_UNSUPPORTED_ALGORITHM);
+    }
   s += n;
 
   /* Collect all the values.  */
   force_pkalgo = 0;
-  for (parmidx = 0; *s != ')' ; parmidx++)
+  parmidx = 0;
+ second_part:
+  for (; *s != ')' ; parmidx++)
     {
       if (parmidx >= DIM(parm))
         {
@@ -1270,6 +1447,8 @@ _ksba_keyinfo_from_sexp (ksba_const_sexp_t sexp, int algoinfomode,
           && !memcmp (parm[parmidx].name, "curve", 5)
           && !curve_oid)
         {
+          curve_name = parm[parmidx].value;
+          curve_namelen = parm[parmidx].valuelen;
           curve_oid = get_ecc_curve_oid (parm[parmidx].value,
                                          parm[parmidx].valuelen, &force_pkalgo);
           parmidx--; /* No need to store this parameter.  */
@@ -1290,8 +1469,59 @@ _ksba_keyinfo_from_sexp (ksba_const_sexp_t sexp, int algoinfomode,
       err = gpg_error (GPG_ERR_INV_SEXP);
       goto leave;
     }
+  if (is_composite && !in_secondpart)
+    {
+      s++;
+      if (*s != '(')
+        {
+          err = gpg_error (digitp(s)? GPG_ERR_UNKNOWN_SEXP:GPG_ERR_INV_SEXP);
+          goto leave;
+        }
+      s++;
+      n = strtoul (s, &endp, 10);
+      s = endp;
+      if (!n || *s != ':')
+        {
+          err = gpg_error (GPG_ERR_INV_SEXP);
+          goto leave;
+        }
+      s++;
+      if (n == 10 || !memcmp (s, "public-key", 10))
+        s += 10;
+      else
+        {
+          err = gpg_error (GPG_ERR_UNKNOWN_SEXP);
+          goto leave;
+        }
 
-  if (force_pkalgo)
+      if (*s != '(')
+        {
+          err = gpg_error (digitp (s)? GPG_ERR_UNKNOWN_SEXP : GPG_ERR_INV_SEXP);
+          goto leave;
+        }
+      s++;
+      n = strtoul (s, &endp, 10);
+      s = endp;
+      if (!n || *s != ':')
+        {
+          err = gpg_error (GPG_ERR_INV_SEXP);
+          goto leave;
+        }
+      s++;
+      if (!(n == 4 && !strncmp (s, "ecdh", 4)))
+        {
+          gpgrt_log_info ("%s: error: composite key has no \"ecdh\" part\n",
+                          __func__);
+          err = gpg_error (GPG_ERR_INV_KEYINFO);
+          goto leave;
+        }
+      s += n;
+
+      in_secondpart = 1;
+      goto second_part;
+    }
+
+  if (force_pkalgo && !is_composite)
     pkalgo = force_pkalgo;
 
   /* Describe the parameters in the order we want them.  For DSA wie
@@ -1317,6 +1547,27 @@ _ksba_keyinfo_from_sexp (ksba_const_sexp_t sexp, int algoinfomode,
       parmdesc = algoinfomode? "" : "q";
       if (curve_oid)
         algo_oid = curve_oid;
+      break;
+    case PKALGO_MLDSA65:
+    case PKALGO_MLDSA87:
+      parmdesc = algoinfomode? "" : "p";
+      break;
+    case PKALGO_MLKEM768:
+    case PKALGO_MLKEM1024:
+      /* Scan the table for a Kyber/Curve combination to get the OID.  */
+      algo_oid = NULL;
+      for (i=0; pk_algo_table[i].oid; i++)
+        if (pk_algo_table[i].supported == SUPPORTED_COMPOSITE
+            && curve_name
+            && !strncmp (curve_name, pk_algo_table[i].algo_string,
+                         curve_namelen))
+          {
+            algo_oid = pk_algo_table[i].oidstring;
+            break;
+          }
+      if (!algo_oid)
+        return gpg_error (GPG_ERR_UNSUPPORTED_ALGORITHM);
+      parmdesc = algoinfomode? "" : "pq";
       break;
     default:
       err = gpg_error (GPG_ERR_UNKNOWN_ALGORITHM);
@@ -1394,6 +1645,80 @@ _ksba_keyinfo_from_sexp (ksba_const_sexp_t sexp, int algoinfomode,
                   _ksba_der_add_bts (dbld, parm[i].value, parm[i].valuelen, 0);
                 break;
               }
+        }
+      else if (*parmdesc == 'p' && !parmdesc[1])
+        {
+          /* This is MLDSA - P is directly written as a bit string.  */
+          for (i=0; i < parmidx; i++)
+            if (parm[i].namelen == 1 && parm[i].name[0] == 'p')
+              {
+                _ksba_der_add_bts (dbld, parm[i].value, parm[i].valuelen, 0);
+                break;
+              }
+        }
+      else if (*parmdesc == 'p' && parmdesc[1] == 'q' && !parmdesc[2])
+        {
+          /* This is MLKEM - P (Kyber pubkey) and Q (ECC pubkey) are
+           * contatenated and directly written as a bit string.  */
+          const unsigned char *part1, *part2;
+          size_t part1len, part2len;
+          unsigned char *both;
+
+          for (i=0; i < parmidx; i++)
+            if (parm[i].namelen == 1 && parm[i].name[0] == 'p')
+              break;
+          if (!(i < parmidx))
+            {
+              err = gpg_error (GPG_ERR_MISSING_VALUE);
+              goto leave;
+            }
+          if (parm[i].valuelen != (pkalgo == PKALGO_MLKEM768? 1184 : 1568))
+            {
+              gpgrt_log_info ("%s: error: "
+                              "invalid length for ML-KEM part (%d)\n",
+                              __func__, parm[i].valuelen);
+              err = gpg_error (GPG_ERR_INV_KEYINFO);
+              goto leave;
+            }
+          part1 = parm[i].value;
+          part1len = parm[i].valuelen;
+
+          for (i=0; i < parmidx; i++)
+            if (parm[i].namelen == 1 && parm[i].name[0] == 'q')
+              break;
+          if (!(i < parmidx))
+            {
+              err = gpg_error (GPG_ERR_MISSING_VALUE);
+              goto leave;
+            }
+
+          /* A simple check on plausibel values.  */
+          if (!(parm[i].valuelen == 1+32+32
+                || parm[i].valuelen == 1+48+48
+                || parm[i].valuelen == 1+64+64
+                || parm[i].valuelen == 1+66+66
+                || parm[i].valuelen == 32
+                || parm[i].valuelen == 56))
+            {
+              gpgrt_log_info ("%s: error: "
+                              "invalid length for ECC part (%d)\n",
+                              __func__, parm[i].valuelen);
+              err = gpg_error (GPG_ERR_INV_KEYINFO);
+              goto leave;
+            }
+          part2 = parm[i].value;
+          part2len = parm[i].valuelen;
+
+          both = xtrymalloc (part1len + part2len);
+          if (!both)
+            {
+              err = gpg_error_from_syserror ();
+              goto leave;
+            }
+          memcpy (both, part1, part1len);
+          memcpy (both+part1len, part2, part2len);
+          _ksba_der_add_bts (dbld, both, part1len+part2len, 0);
+          xfree (both);
         }
       else  /* Non-ECC - embed the values.  */
         {

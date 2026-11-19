@@ -1312,7 +1312,8 @@ parse_response_data (ksba_ocsp_t ocsp,
       err = parse_single_response (ocsp, data, datalen);
       if (err)
         return err;
-      assert (responses_length >= savedatalen - *datalen);
+      if (!(responses_length >= savedatalen - *datalen))
+        return gpg_error (GPG_ERR_BAD_BER);
       responses_length -= savedatalen - *datalen;
     }
 
@@ -1496,8 +1497,9 @@ ksba_ocsp_parse_response (ksba_ocsp_t ocsp,
      request. This is useful in case of a TryLater response status. */
   ocsp->response_status = KSBA_OCSP_RSPSTATUS_NONE;
   release_ocsp_certlist (ocsp->received_certs);
-  release_ocsp_extensions (ocsp->response_extensions);
   ocsp->received_certs = NULL;
+  release_ocsp_extensions (ocsp->response_extensions);
+  ocsp->response_extensions = NULL;
   ocsp->hash_length = 0;
   ocsp->bad_nonce = 0;
   xfree (ocsp->responder_id.name);
@@ -1512,6 +1514,7 @@ ksba_ocsp_parse_response (ksba_ocsp_t ocsp,
       *ri->revocation_time = 0;
       ri->revocation_reason = 0;
       release_ocsp_extensions (ri->single_extensions);
+      ri->single_extensions = NULL;
     }
 
   /* Run the actual parser.  */
@@ -1620,21 +1623,12 @@ ksba_ocsp_get_responder_id (ksba_ocsp_t ocsp,
     }
   else if (ocsp->responder_id.keyid && r_keyid)
     {
-      char numbuf[50];
-      size_t numbuflen;
-
       if (ocsp->responder_id.keyidlen > MAX_KEYID_DER_LENGTH)
         return gpg_error (GPG_ERR_TOO_LARGE);
-      sprintf (numbuf,"(%lu:", (unsigned long)ocsp->responder_id.keyidlen);
-      numbuflen = strlen (numbuf);
-      *r_keyid = xtrymalloc (numbuflen + ocsp->responder_id.keyidlen + 2);
+      *r_keyid = sexp_from_buffer (ocsp->responder_id.keyid,
+                                   ocsp->responder_id.keyidlen);
       if (!*r_keyid)
         return gpg_error_from_syserror ();
-      strcpy (*r_keyid, numbuf);
-      memcpy (*r_keyid+numbuflen,
-              ocsp->responder_id.keyid, ocsp->responder_id.keyidlen);
-      (*r_keyid)[numbuflen + ocsp->responder_id.keyidlen] = ')';
-      (*r_keyid)[numbuflen + ocsp->responder_id.keyidlen + 1] = 0;
     }
   else
     return gpg_error (GPG_ERR_NO_DATA);

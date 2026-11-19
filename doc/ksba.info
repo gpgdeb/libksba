@@ -1,4 +1,4 @@
-This is ksba.info, produced by makeinfo version 6.8 from ksba.texi.
+This is ksba.info, produced by makeinfo version 7.1.1 from ksba.texi.
 
 INFO-DIR-SECTION GNU libraries
 START-INFO-DIR-ENTRY
@@ -8,10 +8,10 @@ END-INFO-DIR-ENTRY
 This file documents the KSBA library to access X.509 and CMS data
 structures.
 
-   This is edition 1.8.1, last updated 22 November 2023, of 'The KSBA
-Reference Manual', for Version 1.8.1.
+   This is edition 1.9.0, last updated 22 November 2023, of ‘The KSBA
+Reference Manual’, for Version 1.9.0.
 
-   Copyright (C) 2002, 2003, 2004 g10 Code GmbH
+   Copyright © 2002, 2003, 2004 g10 Code GmbH
 
    Permission is granted to copy, distribute and/or modify this document
 under the terms of the GNU General Public License as published by the
@@ -25,10 +25,10 @@ File: ksba.info,  Node: Top,  Next: Introduction,  Up: (dir)
 Main Menu
 *********
 
-This is edition 1.8.1, last updated 22 November 2023, of 'The KSBA
-Reference Manual', for Version 1.8.1 of the KSBA library.
+This is edition 1.9.0, last updated 22 November 2023, of ‘The KSBA
+Reference Manual’, for Version 1.9.0 of the KSBA library.
 
-   Copyright (C) 2002, 2003, 2004 g10 Code GmbH
+   Copyright © 2002, 2003, 2004 g10 Code GmbH
 
    Permission is granted to copy, distribute and/or modify this document
 under the terms of the GNU General Public License as published by the
@@ -181,14 +181,14 @@ File: ksba.info,  Node: Header,  Next: Version Check,  Up: Preparation
 ==========
 
 All interfaces (data types and functions) of the library are defined in
-the header file 'ksba.h'.  You must include this in all programs using
+the header file ‘ksba.h’.  You must include this in all programs using
 the library, either directly or through some other header file, like
 this:
 
      #include <ksba.h>
 
-   The name space of 'KSBA' is 'ksba_*' for function names, 'ksba*' for
-data types and 'KSBA_*' for other symbols.  In addition the same name
+   The name space of 'KSBA' is ‘ksba_*’ for function names, ‘ksba*’ for
+data types and ‘KSBA_*’ for other symbols.  In addition the same name
 prefixes with one prepended underscore are reserved for internal use and
 should never be used by an application.
 
@@ -208,8 +208,8 @@ that the version is as expected right after program startup.
 
      Check that the the version of the library is at minimum the one
      given as a string in REQ_VERSION and return the actual version
-     string of the library; return 'NULL' if the condition is not met.
-     If 'NULL' is passed to this function, no check is done and only the
+     string of the library; return ‘NULL’ if the condition is not met.
+     If ‘NULL’ is passed to this function, no check is done and only the
      version string is returned.  It is a pretty good idea to run this
      function as soon as possible, because it may also initializes some
      subsystems.  In a multi-threaded environment if should be called
@@ -221,39 +221,39 @@ File: ksba.info,  Node: Building the source,  Prev: Version Check,  Up: Preparat
 2.3 Building the source
 =======================
 
-If you want to compile a source file including the 'ksba.h' header file,
+If you want to compile a source file including the ‘ksba.h’ header file,
 you must make sure that the compiler can find it in the directory
 hierarchy.  This is accomplished by adding the path to the directory in
 which the header file is located to the compiler's include file search
-path (via the '-I' option).
+path (via the ‘-I’ option).
 
    However, the path to the include file is determined at the time the
 source is configured.  To solve this problem, 'KSBA' ships with
-'ksba.pc' file, that knows about the path to the include file and other
+‘ksba.pc’ file, that knows about the path to the include file and other
 configuration options.  The options that need to be added to the
-compiler invocation at compile time are output by the '--cflags' option
-of 'pkg-config ksba'.  The following example shows how it can be used at
+compiler invocation at compile time are output by the ‘--cflags’ option
+of ‘pkg-config ksba’.  The following example shows how it can be used at
 the command line:
 
      gcc -c foo.c `pkg-config --cflags ksba`
 
-   Adding the output of 'pkg-config --cflags ksba' to the compiler's
-command line will ensure that the compiler can find the 'ksba.h' header
+   Adding the output of ‘pkg-config --cflags ksba’ to the compiler's
+command line will ensure that the compiler can find the ‘ksba.h’ header
 file.
 
    A similar problem occurs when linking the program with the library.
 Again, the compiler has to find the library files.  For this to work,
 the path to the library files has to be added to the library search path
-(via the '-L' option).  For this, the option '--libs' of 'pkg-config
-ksba' can be used.  For convenience, this option also outputs all other
+(via the ‘-L’ option).  For this, the option ‘--libs’ of ‘pkg-config
+ksba’ can be used.  For convenience, this option also outputs all other
 options that are required to link the program with the 'KSBA' libraries
-(in particular, the '-lksba' option).  The example shows how to link
-'foo.o' with the 'KSBA' libraries to a program 'foo'.
+(in particular, the ‘-lksba’ option).  The example shows how to link
+‘foo.o’ with the 'KSBA' libraries to a program ‘foo’.
 
      gcc -o foo foo.o `pkg-config --libs ksba`
 
    Of course you can also combine both examples to a single command by
-specifying both options to 'pkg-config ksba':
+specifying both options to ‘pkg-config ksba’:
 
      gcc -o foo foo.c `pkg-config --cflags --libs ksba`
 
@@ -267,11 +267,11 @@ One of the most complex data formats are the X.509 certificates.  KSBA
 provides an easy to use interface to handle them.
 
  -- Data type: ksba_cert_t
-     The 'ksba_cert_t' type is a handle for an X.509 certificate.
+     The ‘ksba_cert_t’ type is a handle for an X.509 certificate.
 
  -- Data type: ksba_sexp_t
-     The 'ksba_sexp_t' type describes a canonically encoded S-expression
-     stored in a memory buffer.  It is alias for 'unsigned char *'.
+     The ‘ksba_sexp_t’ type describes a canonically encoded S-expression
+     stored in a memory buffer.  It is alias for ‘unsigned char *’.
      Note that a length argument is not required because the length of
      such an S-expression is intrinsically available.
 
@@ -292,24 +292,24 @@ This section explains how to create a certificate object, initialize it,
 copy it and eventually destroy it.
 
  -- Function: ksba_cert_t ksba_cert_new (void)
-     The function 'ksba_cert_new' creates a new certificate object and
+     The function ‘ksba_cert_new’ creates a new certificate object and
      returns a handle for it.  The certificate object has initially one
      reference.
 
      The only reason why this function may fail is an out-of-memory
-     condition in which case 'NULL' is returned.  You might then get the
-     actual error code using 'gpg_error_from_errno (errno)'.
+     condition in which case ‘NULL’ is returned.  You might then get the
+     actual error code using ‘gpg_error_from_errno (errno)’.
 
  -- Function: void ksba_cert_ref (ksba_cert_t CERT)
-     The function 'ksba_cert_ref' bumps the reference counter of the
-     certificate object up by one.  Thus an extra 'ksba_cert_release' is
+     The function ‘ksba_cert_ref’ bumps the reference counter of the
+     certificate object up by one.  Thus an extra ‘ksba_cert_release’ is
      required to actually release the memory used for the object.
 
  -- Function: void ksba_cert_release (ksba_cert_t CERT)
-     The function 'ksba_cert_release' reduces the number of references
+     The function ‘ksba_cert_release’ reduces the number of references
      to the certificate object with the handle CERT.  If this was the
      last reference, it will also destroy the object and releases all
-     associated resources.  It is okay to pass 'NULL' to the function in
+     associated resources.  It is okay to pass ‘NULL’ to the function in
      which case nothing happens.
 
  -- Function: gpg_error_t ksba_cert_read_der (ksba_cert_t CERT,
@@ -320,7 +320,7 @@ copy it and eventually destroy it.
      parsed and rejected if it has any syntactical or semantical error
      (i.e., does not match the ASN.1 description).
 
-     The function returns '0' if the operation was successfully
+     The function returns ‘0’ if the operation was successfully
      performed.  An error code is returned on failure.
 
  -- Function: gpg_error_t ksba_cert_init_from_mem (ksba_cert_t CERT,
@@ -333,7 +333,7 @@ copy it and eventually destroy it.
      avoids the extra code needed to setup the reader object.  Note that
      CERT must be a valid certificate object.
 
-     The function returns '0' if the operation was successfully
+     The function returns ‘0’ if the operation was successfully
      performed.  An error code is returned on failure.
 
 
@@ -345,7 +345,7 @@ File: ksba.info,  Node: Retrieving attributes,  Next: Setting attributes,  Prev:
 The functions in this section allow accessing the attributes of a
 certificate in a well defined manner.  An error will be returned if the
 certificate object has not yet been initialized by means of
-'ksba_cert_read_der' or 'ksba_cert_init_from_mem'.
+‘ksba_cert_read_der’ or ‘ksba_cert_init_from_mem’.
 
  -- Function: const unsigned char * ksba_cert_get_image
           (ksba_cert_t CERT, size_t *R_LENGTH)
@@ -355,7 +355,7 @@ certificate object has not yet been initialized by means of
      R_LENGTH.  This function is useful to export or store the raw
      certificate.
 
-     The function returns 'NULL' on error or a pointer to a buffer with
+     The function returns ‘NULL’ on error or a pointer to a buffer with
      the raw certificate data.  That pointer is only valid as long as
      the certificate object CERT is valid and has not been
      reinitialized.
@@ -369,7 +369,7 @@ certificate object has not yet been initialized by means of
      HASHER_ARG, the second the pointer to the data to be hashed and the
      third the length of this data.
 
-     The function returns '0' on success or an error code when something
+     The function returns ‘0’ on success or an error code when something
      goes wrong.  The HASHER function is not expected to return an
      error; instead the caller should setup that function in a way to
      convey encountered errors by means of the HASHER_ARG.  Note that a
@@ -380,23 +380,23 @@ certificate object has not yet been initialized by means of
      Figure out the the digest algorithm used for the signature and
      return its OID in dotted decimal format.  This function is most
      likely used to setup the hash context before calling
-     'ksba_cert_hash'.  For some certificate types the returned OID has
+     ‘ksba_cert_hash’.  For some certificate types the returned OID has
      a special meaning:
 
-     '1.2.840.113549.1.1.10'
+     ‘1.2.840.113549.1.1.10’
           This indicates the RSASSA-PSS algorithm.  The digest algorithm
           needs to be extracted from the S-expression returned by
-          'ksba_cert_get_sig_val'.
+          ‘ksba_cert_get_sig_val’.
 
-     '1.3.101.112'
+     ‘1.3.101.112’
           This is the Ed25519 algorithm which does not use a separate
           digest algorithm.  See RFC-8410.
 
-     '1.3.101.113'
+     ‘1.3.101.113’
           This is the Ed448 algorithm which does not use a separate
           digest algorithm.  See RFC-8410.
 
-     The function returns 'NULL' for an error; on success a constant
+     The function returns ‘NULL’ for an error; on success a constant
      string with the OID is returned.  This string is valid as long the
      certificate object is valid.
 
@@ -405,21 +405,21 @@ certificate object has not yet been initialized by means of
      The function returns the serial number of the certificate CERT.
      The serial number is an integer returned as an canonical encoded
      S-expression with just one element.  The caller must free the
-     returned value.  The value 'NULL' is returned in case of error.
+     returned value.  The value ‘NULL’ is returned in case of error.
 
  -- Function: char * ksba_cert_get_issuer (ksba_cert_t CERT, int IDX)
 
-     With IDX given as '0', this function returns the Distinguished Name
+     With IDX given as ‘0’, this function returns the Distinguished Name
      (DN) of the certificate issuer; this usually is the name of a
      certification authority (CA).  The format of the returned string is
-     in accordance with RFC-2253.  'NULL' is returned if the DN is not
+     in accordance with RFC-2253.  ‘NULL’ is returned if the DN is not
      available; This is a severe error and actually should have been
      caught by the certificate reading function.
 
      With IDX greater than zero, the function may be used to enumerate
-     alternate issuer names.  The function returns 'NULL' when there are
+     alternate issuer names.  The function returns ‘NULL’ when there are
      no more alternate names.  Only alternate names recognized by
-     'libksba' are returned, others are simply skipped.  The format of
+     ‘libksba’ are returned, others are simply skipped.  The format of
      the returned name is either a RFC-2253 formated string which can be
      detected by checking whether the first character is a letter or
      digit.  RFC-822 conformant email addresses are returned enclosed in
@@ -431,20 +431,20 @@ certificate object has not yet been initialized by means of
      implicitly given by the structure of the S-expression, an extra
      null is appended for safety reasons.
 
-     The caller must free the returned string using 'ksba_free' or
+     The caller must free the returned string using ‘ksba_free’ or
      whatever function has been registered as a replacement.
 
  -- Function: char * ksba_cert_get_subject (ksba_cert_t CERT, int IDX)
 
-     With IDX given as '0', this function returns the Distinguished Name
+     With IDX given as ‘0’, this function returns the Distinguished Name
      (DN) of the certificate's subject.  The format of the returned
-     string is in accordance with RFC-2253.  'NULL' is returned if the
+     string is in accordance with RFC-2253.  ‘NULL’ is returned if the
      DN is not available.
 
      With IDX greater than zero, the function may be used to enumerate
-     alternate subject names.  The function returns 'NULL' when there
+     alternate subject names.  The function returns ‘NULL’ when there
      are no more alternate names.  Only alternate names recognized by
-     'libksba' are returned, others are simply skipped.  The format of
+     ‘libksba’ are returned, others are simply skipped.  The format of
      the returned name is either a RFC-2253 formated string which can be
      detected by checking whether the first character is a letter or
      digit.  RFC-2822 conform email addresses are returned enclosed in
@@ -456,14 +456,14 @@ certificate object has not yet been initialized by means of
      implicitly given by the structure of the S-expression, an extra
      null is appended for safety reasons.
 
-     The caller must free the returned string using 'ksba_free' or
+     The caller must free the returned string using ‘ksba_free’ or
      whatever function has been registered as a replacement.
 
  -- Data type: ksba_isotime_t
-     Due to problems with the C data type 'time_t', which will overflow
+     Due to problems with the C data type ‘time_t’, which will overflow
      on most 32 bit machines in the year 2038, it was not advisable to
      use this type for referencing times stored in certificates.
-     Instead, you should use the 'ksba_isotime_t' type, which can
+     Instead, you should use the ‘ksba_isotime_t’ type, which can
      represent any time since the year 0.
 
      It is implemented as a buffer of 16 bytes and may be handled like a
@@ -472,10 +472,10 @@ certificate object has not yet been initialized by means of
      values themselves are stored in ISO format and assumed to be
      referenced from UTC. The string with the date value is always
      guaranteed to be of length 15 and having a format like:
-     '"19610711T172059"'.  Note that the 'T' is required by ISO rules.
+     ‘"19610711T172059"’.  Note that the 'T' is required by ISO rules.
 
      A simple assignment of these data types is not a good idea.  You
-     may use 'strcpy' or better a specialized function like:
+     may use ‘strcpy’ or better a specialized function like:
 
           void
           copy_time (ksba_isotime_t d, const ksba_isotime_t s)
@@ -499,12 +499,12 @@ certificate object has not yet been initialized by means of
           (ksba_cert_t CERT, int WHAT, ksba_isotime_t TIMEBUF)
 
      Return the validity dates from the certificate.  If no value is
-     available an empty date object (i.e., a 'strlen' will be stored at
+     available an empty date object (i.e., a ‘strlen’ will be stored at
      TIMEBUF, otherwise it will receive the date.  On failure an error
      code is returned.
 
-     To return the 'notBefore' date, the value '0' must be supplied for
-     WHAT; '1' yields the 'notAfter' value.
+     To return the 'notBefore' date, the value ‘0’ must be supplied for
+     WHAT; ‘1’ yields the 'notAfter' value.
 
  -- Function: ksba_sexp_t ksba_cert_get_public_key (ksba_cert_t CERT)
 
@@ -530,35 +530,35 @@ certificate object has not yet been initialized by means of
  -- Function: gpg_error_t ksba_cert_get_key_usage
           (ksba_cert_t CERT, unsigned int *R_FLAGS)
 
-     Get the key usage flags.  The function returns 'GPG_ERR_NO_DATA' if
+     Get the key usage flags.  The function returns ‘GPG_ERR_NO_DATA’ if
      no key usage is specified.  The usage flags are as shown in
      RFC3280, section 4.2.1.3.  The key usage flags are represented by a
      bitmask, and you can test each bit using symbolic constants, which
      tells you if that usage is set on the certificate.  The constants
      are
 
-     'KSBA_KEYUSAGE_DIGITAL_SIGNATURE'
+     ‘KSBA_KEYUSAGE_DIGITAL_SIGNATURE’
           Usable for digitalSignature.
-     'KSBA_KEYUSAGE_NON_REPUDIATION'
+     ‘KSBA_KEYUSAGE_NON_REPUDIATION’
           Usable for nonRepudiation.
-     'KSBA_KEYUSAGE_KEY_ENCIPHERMENT'
+     ‘KSBA_KEYUSAGE_KEY_ENCIPHERMENT’
           Usable for keyEncipherment.
-     'KSBA_KEYUSAGE_DATA_ENCIPHERMENT'
+     ‘KSBA_KEYUSAGE_DATA_ENCIPHERMENT’
           Usable for dataEncipherment.
-     'KSBA_KEYUSAGE_KEY_AGREEMENT'
+     ‘KSBA_KEYUSAGE_KEY_AGREEMENT’
           Usable for for keyAgreement.
-     'KSBA_KEYUSAGE_KEY_CERT_SIGN'
+     ‘KSBA_KEYUSAGE_KEY_CERT_SIGN’
           Usable for keyCertSign.
-     'KSBA_KEYUSAGE_CRL_SIGN'
+     ‘KSBA_KEYUSAGE_CRL_SIGN’
           Usable for cRLSign.
-     'KSBA_KEYUSAGE_ENCIPHER_ONLY'
+     ‘KSBA_KEYUSAGE_ENCIPHER_ONLY’
           Usable for encipherOnly.
-     'KSBA_KEYUSAGE_DECIPHER_ONLY'
+     ‘KSBA_KEYUSAGE_DECIPHER_ONLY’
           Usable for decipherOnly.
 
      These are the basic constraints on usage of a certificate.  If you
      need to get additional constraints, see
-     'ksba_cert_get_ext_key_usages'.
+     ‘ksba_cert_get_ext_key_usages’.
 
  -- Function: gpg_error_t ksba_cert_get_ext_key_usages
           (ksba_cert_t CERT, char **RESULT)
@@ -573,7 +573,7 @@ certificate object has not yet been initialized by means of
      linefeeds.  The return values may be extended to carry more
      information per line, so the caller should only use the first
      white-space delimited token per line.  The function returns
-     'GPG_ERR_NO_DATA' when this extension is not used.  Caller must
+     ‘GPG_ERR_NO_DATA’ when this extension is not used.  Caller must
      free the returned value.
 
  -- Function: gpg_error_t ksba_cert_get_crl_dist_point
@@ -581,34 +581,34 @@ certificate object has not yet been initialized by means of
 
      Return the CRLDistPoints given in the certificate extension of
      certificate CERT.  IDX should be iterated starting from 0 until the
-     function returns 'GPG_ERR_EOF'.  R_DISTPOINT returns a ksba_name_t
+     function returns ‘GPG_ERR_EOF’.  R_DISTPOINT returns a ksba_name_t
      object with the distribution point name(s); the return value may be
-     'NULL' to indicate that this name is not available.  R_ISSUER
-     returns the CRL issuer; if the returned value is 'NULL' the caller
+     ‘NULL’ to indicate that this name is not available.  R_ISSUER
+     returns the CRL issuer; if the returned value is ‘NULL’ the caller
      should assume that the CRL issuer is the same as the certificate
      issuer.  R_REASON returns the reason for the CRL. This is a bit
      encoded value with no bit set if no reason has been specified in
      the certificate.
 
-     The caller may pass 'NULL' to any of the pointer arguments if he is
+     The caller may pass ‘NULL’ to any of the pointer arguments if he is
      not interested in this value.  The return values for R_DISTPOINT
      and R_ISSUER must be released by the caller using
-     'ksba_name_release'.
+     ‘ksba_name_release’.
 
  -- Function: gpg_error_t ksba_cert_get_subj_key_id
           (ksba_cert_t CERT, int *R_CRIT, ksba_sexp_t *R_KEYID)
 
      Return the subjectKeyIdentifier extension as a simple allocated
      S-expression at the address of R_KEYID.  0 is returned on success,
-     'GPG_ERR_NO_DATA' if no such extension is available or any other
-     error code.  If R_CRIT is not passed as 'NULL', the critical flag
+     ‘GPG_ERR_NO_DATA’ if no such extension is available or any other
+     error code.  If R_CRIT is not passed as ‘NULL’, the critical flag
      of this is extension is stored at this address.
 
  -- Function: gpg_error_t ksba_cert_get_auth_key_id
           (ksba_cert_t CERT, ksba_sexp_t *R_KEYID, ksba_name_t *R_NAME, ksba_sexp_t *R_SERIAL)
 
      Return the authorityKeyIdentifier in R_NAME and R_SERIAL or in
-     R_KEYID.  'GPG_ERR_NO_DATA' is returned if no
+     R_KEYID.  ‘GPG_ERR_NO_DATA’ is returned if no
      authorityKeyIdentifier has been found.  This error code is also
      returned if R_KEYID has been given as NULL and only an
      authorityKeyIdentifier with the keyIdentifier method is available.
@@ -617,12 +617,12 @@ certificate object has not yet been initialized by means of
           (ksba_cert_t CERT, int IDX, char **R_METHOD, ksba_name_t *R_LOCATION)
 
      Return the authorityInfoAccess attributes.  IDX should be iterated
-     starting from 0 until this function returns 'GPG_ERR_EOF'.
+     starting from 0 until this function returns ‘GPG_ERR_EOF’.
      R_METHOD returns an allocated string with the OID of one item and
      R_LOCATION returns the GeneralName for that OID. The returned
      values for R_METHOD and R_LOCATION must be released by the caller
      unless the function returned an error; the function will however
-     make sure that R_METHOD and R_LOCATION will point to 'NULL' if the
+     make sure that R_METHOD and R_LOCATION will point to ‘NULL’ if the
      function returns an error.
 
      See RFC-2459, section 4.2.2.1 for the definition of this attribute.
@@ -631,12 +631,12 @@ certificate object has not yet been initialized by means of
           (ksba_cert_t CERT, int IDX, char **R_METHOD, ksba_name_t *R_LOCATION)
 
      Return the subjectInfoAccess attributes.  IDX should be iterated
-     starting from 0 until this function returns 'GPG_ERR_EOF'.
+     starting from 0 until this function returns ‘GPG_ERR_EOF’.
      R_METHOD returns an allocated string with the OID of one item and
      R_LOCATION returns the GeneralName for that OID. The returned
      values for R_METHOD and R_LOCATION must be released by the caller
      unless the function returned an error; the function will however
-     make sure that R_METHOD and R_LOCATION will point to 'NULL' if the
+     make sure that R_METHOD and R_LOCATION will point to ‘NULL’ if the
      function returns an error.
 
      See RFC-2459, section 4.2.2.2 for the definition of this attribute.
@@ -666,7 +666,7 @@ mechanism for this by means of two functions:
      Stores arbitrary data along with a certificate.  The data is
      expected in the buffer DATA of length DATALEN.  It will be stored
      under the string KEY.  If data is already stored under this key it
-     will be replaced by the new data.  Using 'NULL' for DATA will
+     will be replaced by the new data.  Using ‘NULL’ for DATA will
      effectively delete the data.
 
      On error (i.e., out of memory) an already existing data object
@@ -681,15 +681,15 @@ mechanism for this by means of two functions:
 
      Return user data for certificate CERT stored under the string KEY.
      The caller needs to provide a suitable large BUFFER and the usable
-     length of this buffer in BUFFERLEN.  If DATALEN is not 'NULL', the
+     length of this buffer in BUFFERLEN.  If DATALEN is not ‘NULL’, the
      length of the data stored in BUFFER will be stored there.
 
-     If BUFFER is given as 'NULL', BUFFERLEN will be ignored and the
+     If BUFFER is given as ‘NULL’, BUFFERLEN will be ignored and the
      required length of the buffer will be returned at DATALEN.
 
      On success 0 is returned.  If no data is stored under the given
-     key, 'GPG_ERR_NOT_FOUND' is returned.  If the provided buffer is
-     too short and BUFFER is not 'NULL', 'GPG_ERR_BUFFER_TOO_SHORT' will
+     key, ‘GPG_ERR_NOT_FOUND’ is returned.  If the provided buffer is
+     too short and BUFFER is not ‘NULL’, ‘GPG_ERR_BUFFER_TOO_SHORT’ will
      be returned.
 
 
@@ -719,24 +719,24 @@ object which is internally used to keep track of the current state and
 to store some meta information.
 
  -- Data type: ksba_cms_t
-     The 'ksba_cms_t' type is used for this CMS object.
+     The ‘ksba_cms_t’ type is used for this CMS object.
  -- Data type: ksba_stop_reason_t
-     The 'ksba_stop_reason_t' type is an enumeration used for
+     The ‘ksba_stop_reason_t’ type is an enumeration used for
      communication between the phases of a parsing or building process.
 
  -- Function: ksba_cms_t ksba_cms_new (void)
 
      This function creates a new CMS object.  The only reason the
      function may fail is an out-of-memory condition in which case
-     'NULL' is returned.  It is safe for the caller to translate this to
-     the standard error code 'GPG_ERR_ENOMEM'.  Any object created with
+     ‘NULL’ is returned.  It is safe for the caller to translate this to
+     the standard error code ‘GPG_ERR_ENOMEM’.  Any object created with
      this function should be released after use by using
-     'ksba_cms_release'.
+     ‘ksba_cms_release’.
 
  -- Function: void ksba_cms_release (ksba_cms_t CMS)
 
      Release all resources associated with the CMS object.  It is
-     perfectly okay to pass 'NULL' to this function in which case
+     perfectly okay to pass ‘NULL’ to this function in which case
      nothing happens.
 
  -- Function: gpg_error_t ksba_cms_set_reader_writer
@@ -808,42 +808,42 @@ data'.
    As CMS provides a common framework for a variety of data formats, it
 is probably very useful to check the type of that data very early.  This
 can be accomplished by hooking into the stop reason
-'KSBA_SR_GOT_CONTENT' and retrieving the content using the following
+‘KSBA_SR_GOT_CONTENT’ and retrieving the content using the following
 function.
 
  -- Function: ksba_content_t ksba_cms_get_content_type
           (ksba_cms_t CMS, int WHAT)
 
-     By using a value of '0' for WHAT this function returns the content
-     type of the outer container; using '1' does return the content type
+     By using a value of ‘0’ for WHAT this function returns the content
+     type of the outer container; using ‘1’ does return the content type
      of the enclosed object.
 
       -- Data type: ksba_content_t
-          The 'ksba_content_t' type is an enumeration used to describe
+          The ‘ksba_content_t’ type is an enumeration used to describe
           the content of a CMS message.  Here is a list of possible
           values:
 
-          'KSBA_CT_NONE'
-               No content type known (value '0')
+          ‘KSBA_CT_NONE’
+               No content type known (value ‘0’)
 
-          'KSBA_CT_DATA'
+          ‘KSBA_CT_DATA’
                The content is plain data, not further interpreted.
 
-          'KSBA_CT_SIGNED_DATA'
+          ‘KSBA_CT_SIGNED_DATA’
                The content is an signed CMS object.  This also includes
                the case of a detached signature where no actual data is
                included in the message.
 
-          'KSBA_CT_ENVELOPED_DATA'
+          ‘KSBA_CT_ENVELOPED_DATA’
                The content is encrypted using a session key.
 
-          'KSBA_CT_DIGESTED_DATA'
+          ‘KSBA_CT_DIGESTED_DATA’
                Not yet supported
 
-          'KSBA_CT_ENCRYPTED_DATA'
+          ‘KSBA_CT_ENCRYPTED_DATA’
                Not yet supported
 
-          'KSBA_CT_AUTH_DATA'
+          ‘KSBA_CT_AUTH_DATA’
                Not yet supported
 
  -- Function: const char * ksba_cms_get_content_oid
@@ -851,11 +851,11 @@ function.
 
      Return the object ID of CMS.  This is a constant string valid as
      long as the context is valid and no new parse is started.  This
-     function is similar to 'ksba_cms_get_content_type' but returns the
+     function is similar to ‘ksba_cms_get_content_type’ but returns the
      OID actually used in the data.  Depending on the value of WHAT
-     different values are returned: Using a value of '0' yields the OID
-     of the outer container, a value of '1' yields the OID of the inner
-     container if available and the value '2' returns the OID of the
+     different values are returned: Using a value of ‘0’ yields the OID
+     of the outer container, a value of ‘1’ yields the OID of the inner
+     container if available and the value ‘2’ returns the OID of the
      algorithm used to encrypt the inner container.
 
 
@@ -903,11 +903,11 @@ this object approach because those names may come as a set and there is
 no other clean way to access them.
 
  -- Data type: ksba_name_t
-     The 'ksba_name_t' type is an object to represent names sets.
+     The ‘ksba_name_t’ type is an object to represent names sets.
 
  -- Function: void ksba_name_release (ksba_name_t NAME)
 
-     This function releases the object NAME.  Passing 'NULL' is allowed.
+     This function releases the object NAME.  Passing ‘NULL’ is allowed.
 
  -- Function: const char * ksba_name_enum (ksba_name_t NAME, int IDX)
 
@@ -923,8 +923,8 @@ no other clean way to access them.
      return a length shorter than actually used, the real length is
      implicitly given by the structure of the S-Exp, an extra null is
      appended for safety reasons.  One common format return is a
-     Universal Resource Identifier which has the S-expression: '(uri
-     <urivalue>)'.
+     Universal Resource Identifier which has the S-expression: ‘(uri
+     <urivalue>)’.
 
      The returned string has the same lifetime as NAME.
 
@@ -976,13 +976,13 @@ are used for example as the issuer and subject name.
 
      Assuming that STRING contains an RFC-2253 encoded string, test
      whether this string may be passed as a valid DN to libksba.  On
-     success the functions returns '0'.  On error the function returns
+     success the functions returns ‘0’.  On error the function returns
      an error code and stores the offset of the erroneous part at
      RERROFF.  RERRLEN will then receive the length of the erroneous
      part.
 
      This function is mostly useful to test whether a certain component
-     label is supported.  SEQ should be passed as '0' for now.  Any of
+     label is supported.  SEQ should be passed as ‘0’ for now.  Any of
      RERROFF and RERRLEN may be passed as NULL if the caller is not
      interested at this value.
 
@@ -1011,7 +1011,7 @@ present, you get an appropriate error message.  Some error values have
 specific meanings if returned by a specific function.  Such cases are
 described in the documentation of those functions.
 
-   All error codes are defined by the library 'libgpg-error'.  See there
+   All error codes are defined by the library ‘libgpg-error’.  See there
 for ways to check the error values and print descriptive strings.
 Please be aware that you can't check directly against an error code but
 have to do it like this:
@@ -1021,7 +1021,7 @@ have to do it like this:
          okay = 1;
 
    The only exception is that success (i.e., no error) is defined to be
-'0'; thus you may directly test for success like:
+‘0’; thus you may directly test for success like:
 
        if (!ksba_foo ())
          okay = 1;
@@ -1075,7 +1075,7 @@ GNU General Public License
 
                         Version 3, 29 June 2007
 
-     Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/>
+     Copyright © 2007 Free Software Foundation, Inc. <http://fsf.org/>
 
      Everyone is permitted to copy and distribute verbatim copies of this
      license document, but changing it is not allowed.
@@ -1760,11 +1760,11 @@ like this when it starts in an interactive mode:
 
      PROGRAM Copyright (C) YEAR NAME OF AUTHOR
      This program comes with ABSOLUTELY NO WARRANTY; for details
-     type 'show w'.  This is free software, and you are
+     type ‘show w’.  This is free software, and you are
      welcome to redistribute it under certain conditions;
-     type 'show c' for details.
+     type ‘show c’ for details.
 
-   The hypothetical commands 'show w' and 'show c' should show the
+   The hypothetical commands ‘show w’ and ‘show c’ should show the
 appropriate parts of the General Public License.  Of course, your
 program's commands might be different; for a GUI interface, you would
 use an "about box".
@@ -1796,20 +1796,20 @@ Function and Data Index
  [index ]
 * Menu:
 
-* ksba_cert_get_authority_info_access:   Retrieving attributes.
-                                                              (line 277)
 * ksba_cert_get_auth_key_id:             Retrieving attributes.
                                                               (line 268)
+* ksba_cert_get_authority_info_access:   Retrieving attributes.
+                                                              (line 277)
 * ksba_cert_get_cert_policies:           Retrieving attributes.
                                                               (line 230)
 * ksba_cert_get_crl_dist_point:          Retrieving attributes.
                                                               (line 240)
 * ksba_cert_get_digest_algo:             Retrieving attributes.
                                                               (line  39)
-* ksba_cert_get_extension:               Retrieving attributes.
-                                                              (line 178)
 * ksba_cert_get_ext_key_usages:          Retrieving attributes.
                                                               (line 224)
+* ksba_cert_get_extension:               Retrieving attributes.
+                                                              (line 178)
 * ksba_cert_get_image:                   Retrieving attributes.
                                                               (line  11)
 * ksba_cert_get_issuer:                  Retrieving attributes.
@@ -1822,12 +1822,12 @@ Function and Data Index
                                                               (line  64)
 * ksba_cert_get_sig_val:                 Retrieving attributes.
                                                               (line 174)
+* ksba_cert_get_subj_key_id:             Retrieving attributes.
+                                                              (line 259)
 * ksba_cert_get_subject:                 Retrieving attributes.
                                                               (line  98)
 * ksba_cert_get_subject_info_access:     Retrieving attributes.
                                                               (line 291)
-* ksba_cert_get_subj_key_id:             Retrieving attributes.
-                                                              (line 259)
 * ksba_cert_get_user_data:               User data.           (line  26)
 * ksba_cert_get_validity:                Retrieving attributes.
                                                               (line 159)
@@ -1871,34 +1871,34 @@ Function and Data Index
 
 
 Tag Table:
-Node: Top743
-Node: Introduction2778
-Node: Getting Started3056
-Node: Features3922
-Node: Overview5013
-Node: Preparation5262
-Node: Header5745
-Node: Version Check6341
-Node: Building the source7433
-Node: Certificate Handling9284
-Node: Creating certificates10265
-Node: Retrieving attributes12726
-Node: Setting attributes26944
-Node: User data27209
-Node: CMS29129
-Node: CMS Basics29588
-Node: CMS Parser31651
-Node: CRLs35629
-Node: PKCS1035912
-Node: Utilities36173
-Node: Names36577
-Node: OIDs38889
-Node: DNs39093
-Node: Error Handling40224
-Node: Component Labels41579
-Node: Copying43142
-Node: Concept Index80669
-Node: Function and Data Index80797
+Node: Top748
+Node: Introduction2786
+Node: Getting Started3064
+Node: Features3930
+Node: Overview5021
+Node: Preparation5270
+Node: Header5753
+Node: Version Check6365
+Node: Building the source7465
+Node: Certificate Handling9372
+Node: Creating certificates10365
+Node: Retrieving attributes12862
+Node: Setting attributes27288
+Node: User data27553
+Node: CMS29497
+Node: CMS Basics29956
+Node: CMS Parser32043
+Node: CRLs36085
+Node: PKCS1036368
+Node: Utilities36629
+Node: Names37033
+Node: OIDs39357
+Node: DNs39561
+Node: Error Handling40700
+Node: Component Labels42063
+Node: Copying43626
+Node: Concept Index81168
+Node: Function and Data Index81296
 
 End Tag Table
 
