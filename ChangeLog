@@ -1,3 +1,14 @@
+2026-11-19  Werner Koch  <wk@gnupg.org>
+
+	Release 1.9.1.
+	+ commit 7434e5c28cb299388d93ac030cf77753d1ccdf78
+
+
+	w32: Fix debug format strings.  Fix typo in libksba.def.
+	+ commit e862ada06e57d089e6f7db86aa6ae2a6918a20f8
+	* src/der-parser.c (parser_dump_tag): Fix some format strings.
+	* src/libksba.def: Fix typo.
+
 2026-11-17  Werner Koch  <wk@gnupg.org>
 
 	Release 1.9.0.

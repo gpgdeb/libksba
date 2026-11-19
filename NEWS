@@ -1,3 +1,11 @@
+Noteworthy changes in version 1.9.1 (2026-11-19) [C25/A17/R1]
+------------------------------------------------
+
+ * Fix build regression on Windows.
+
+ Release-info: https://dev.gnupg.org/T8566
+
+
 Noteworthy changes in version 1.9.0 (2026-11-17) [C25/A17/R0]
 ------------------------------------------------
 
