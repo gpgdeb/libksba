@@ -838,10 +838,9 @@ uninstall-am: uninstall-dvi-am uninstall-html-am uninstall-info-am \
 online: ksba.html ksba.pdf
 	set -e; \
 	echo "Uploading current manuals to www.gnupg.org ..."; \
-        user=werner ; \
 	(cd ksba.html && rsync -vr --exclude='.svn' .  \
-	  $${user}@cvs.gnupg.org:webspace/manuals/ksba/ ); \
-        rsync -v ksba.pdf $${user}@cvs.gnupg.org:webspace/manuals/
+	    gnupg.org:webspace/documentation/manuals/ksba/ ); \
+        rsync -v ksba.pdf gnupg.org:webspace/documentation/manuals/
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.
