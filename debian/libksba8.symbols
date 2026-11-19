@@ -2,6 +2,9 @@ libksba.so.8 libksba8 #MINVER#
 * Build-Depends-Package: libksba-dev
  KSBA_0.9@KSBA_0.9 1.2.0
  (regex|optional)"@KSBA_PRIVATE_TESTS$" 1.6.2-0+private+1
+ _ksba_parser_new@KSBA_0.9 1.9.1
+ _ksba_parser_next@KSBA_0.9 1.9.1
+ _ksba_parser_release@KSBA_0.9 1.9.1
  ksba_asn_create_tree@KSBA_0.9 1.2.0
  ksba_asn_delete_structure@KSBA_0.9 1.2.0
  ksba_asn_parse_file@KSBA_0.9 1.2.0
@@ -65,6 +68,7 @@ libksba.so.8 libksba8 #MINVER#
  ksba_cms_get_enc_val@KSBA_0.9 1.2.0
  ksba_cms_get_issuer_serial@KSBA_0.9 1.2.0
  ksba_cms_get_message_digest@KSBA_0.9 1.2.0
+ ksba_cms_get_recp_ident@KSBA_0.9 1.9.1
  ksba_cms_get_sig_val@KSBA_0.9 1.2.0
  ksba_cms_get_sigattr_oids@KSBA_0.9 1.2.0
  ksba_cms_get_signing_time@KSBA_0.9 1.2.0
@@ -81,6 +85,7 @@ libksba.so.8 libksba8 #MINVER#
  ksba_cms_set_reader_writer@KSBA_0.9 1.2.0
  ksba_cms_set_sig_val@KSBA_0.9 1.2.0
  ksba_cms_set_signing_time@KSBA_0.9 1.2.0
+ ksba_cms_verbosity@KSBA_0.9 1.9.1
  ksba_crl_get_auth_key_id@KSBA_0.9 1.2.0
  ksba_crl_get_crl_number@KSBA_0.9 1.2.0
  ksba_crl_get_digest_algo@KSBA_0.9 1.2.0
@@ -109,6 +114,14 @@ libksba.so.8 libksba8 #MINVER#
  ksba_dn_der2str@KSBA_0.9 1.2.0
  ksba_dn_str2der@KSBA_0.9 1.2.0
  ksba_dn_teststr@KSBA_0.9 1.2.0
+ ksba_expect_context_tag@KSBA_0.9 1.9.1
+ ksba_expect_integer@KSBA_0.9 1.9.1
+ ksba_expect_null@KSBA_0.9 1.9.1
+ ksba_expect_object@KSBA_0.9 1.9.1
+ ksba_expect_object_id@KSBA_0.9 1.9.1
+ ksba_expect_octet_string@KSBA_0.9 1.9.1
+ ksba_expect_sequence@KSBA_0.9 1.9.1
+ ksba_expect_set@KSBA_0.9 1.9.1
  ksba_free@KSBA_0.9 1.2.0
  ksba_malloc@KSBA_0.9 1.2.0
  ksba_name_enum@KSBA_0.9 1.2.0
@@ -137,6 +150,12 @@ libksba.so.8 libksba8 #MINVER#
  ksba_ocsp_set_sig_val@KSBA_0.9 1.2.0
  ksba_oid_from_str@KSBA_0.9 1.2.0
  ksba_oid_to_str@KSBA_0.9 1.2.0
+ ksba_parse_tag@KSBA_0.9 1.9.1
+ ksba_parser_get_tag@KSBA_0.9 1.9.1
+ ksba_parser_getnumber@KSBA_0.9 1.9.1
+ ksba_parser_getstring@KSBA_0.9 1.9.1
+ ksba_parser_setflag@KSBA_0.9 1.9.1
+ ksba_parser_skip@KSBA_0.9 1.9.1
  ksba_reader_clear@KSBA_0.9 1.2.0
  ksba_reader_error@KSBA_0.9 1.2.0
  ksba_reader_new@KSBA_0.9 1.2.0
