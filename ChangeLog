@@ -1,3 +1,252 @@
+2026-11-17  Werner Koch  <wk@gnupg.org>
+
+	Release 1.9.0.
+	+ commit 14a16c8d196ffce7a741a93ef6e1dc57681fde7d
+
+
+	Add support to create a composite ML-KEM certificate.
+	+ commit 3865c20f9f89ab9c923bfab2ec078e45a1bf8865
+	* src/keyinfo.c (_ksba_keyinfo_from_sexp): Support composite ML-KEM.
+
+	Add a sample certificate for Composite ML-KEM.
+	+ commit f5490cb1f23fcbf0182997b1be24e5e73b6393c1
+	* tests/samples/mlkem768-np256.crt: New.
+	* tests/samples/mlkem768-np256.pkcs8: New.
+	* tests/Makefile.am: Add them.
+
+2026-11-17  David Seifert  <soap@gentoo.org>
+
+	Add flags to Ed25519 and Curve25519 public keys.
+	+ commit 7b10220528f5c3324771cff15d90f2410452eb1a
+	* src/keyinfo.c (_ksba_keyinfo_to_sexp): Add (flags eddsa) for
+	Ed25519 and (flags djb-tweak) for Curve25519 keys.
+
+2026-11-12  NIIBE Yutaka  <gniibe@fsij.org>
+
+	Fix append_ucs2_value.
+	+ commit 2a16ef5e47e2bd4464a0327eab69e50003fc6488
+	* src/dn.c (append_ucs2_value): Fix wrong expression.
+	Let the space at the end works correctly.
+
+2026-11-11  Werner Koch  <wk@gnupg.org>
+
+	Support writing composite ML-KEM enrypted data.
+	+ commit d82b98ece78c9d4922dd41b6c4ff0097963521e9
+	* src/oid.c (_ksba_oid_from_pqc_curve): New.
+	* src/cms.h (struct enc_val_s): Add new fields for PQC.
+	* src/cms.c (xtryallocstr): New.
+	(ksba_cms_verbosity): Add extra braces for clarity.
+	(ksba_cms_release): Free new fields.
+	(ksba_cms_get_recp_ident): Add support for the usual
+	issuerAndSerialNumber in addition to the SKI.
+	(ksba_cms_get_enc_val): Likewise.  Rename a variable.
+	(ksba_cms_set_enc_val): Also handle KEM based ecdh.  Parse the
+	respective args and store them in the new fields.
+	(build_enveloped_data_header): Put the new fields into the output.
+
+	* tests/t-cms-parser.c (one_file): Do not bail out for no attributes.
+
+	Make the new DN parser usable for non-standalone DNs.
+	+ commit 4c25f77a13683cf8014e963071cee2f08feaf17a
+	* src/dn.c (dn_from_der): Detect the end of the sequence.
+
+	Improve the DN parser.
+	+ commit 701ea6a20783768db167355f15b8363d93d31289
+	* src/dn.c (append_utf8_value): Make sure to always run the
+	  space_at_the_end code.
+	(append_latin1_value, append_ucs2_value, append_ucs4_value): Ditto.
+	(create_and_run_decoder): Remove now obsolete function.
+	(dn_from_der): New parser approach.
+	(_ksba_dn_from_der): New parser.
+	(_ksba_derdn_to_str): Change to use the new parser dn_from_der.
+	(count_quoted_string): Remove spaces at the end.
+
+	* tests/t-common.h (DIM): new.
+	* tests/t-dnparser.c (test_0): Improve test cases.
+
+	New function ksba_parser_get_tag.
+	+ commit c73bbd40f3bcb33d2e87730792eed2d4ea9faf4a
+	* src/der-parser.c (ksba_parser_get_tag): New.
+	* src/ksba.h.in: Add it.
+	* src/libksba.def: Add it.
+	* src/libksba.vers: Add it.
+	* src/visibility.c (ksba_parser_get_tag): New wrapper.
+
+2026-11-10  Werner Koch  <wk@gnupg.org>
+
+	Minor code refactoring for the DN parser.
+	+ commit 195f339aa29d16632d54ada890e1482f45e472dc
+	* src/dn.c (append_atv): Factor some code out to ...
+	(append_atv_oid, append_atv_val): new functions.
+
+2026-11-06  Werner Koch  <wk@gnupg.org>
+
+	Fix getting composite ML-KEM keyinfo.
+	+ commit e6bc9245d3ebc3a6eee7c34167c1f17dcb780b36
+	* src/keyinfo.c (_ksba_keyinfo_to_sexp): Get right for ML-KEM1024.
+	  Fix length of the ECC part.
+
+	Fix an assertion failure in parsing an OCSP response.
+	+ commit 7fbd0a8bda6a6d01e35da6feecb39acfda713717
+	* src/ocsp.c (parse_response_data): Turn assert into an error return.
+
+2026-11-05  Werner Koch  <wk@gnupg.org>
+
+	New function ksba_cms_verbosity.
+	+ commit 8cfa2de1da78d720ab5f1a435180abf044100eab
+	* src/cms.c (ksba_cms_verbosity): New function.  Make log output in
+	  this module depend on the verbosity level.
+	* src/cms.h (ksba_cms_s): Add field 'verbosity'.
+	* src/der-parser.c (_ksba_parser_new_): Change verbosity arg from int
+	  to unsigned.
+	* src/ksba.h.in (KSBA_LOG_NONE): New.
+	(KSBA_LOG_VERBOSE): New.
+	(KSBA_LOG_DEBUG): New
+	(KSBA_LOG_DERPARSER): New.
+	(KSBA_LOG_NOVALUE): New
+	* src/visibility.c (ksba_cms_verbosity): Add wrapper.
+	* src/libksba.def: Add function.
+	* src/libksba.vers: Add function.
+
+	New API ksba_cms_get_recp_ident and support composite ML-KEM.
+	+ commit d4668985711ae98be84d1db3180989d1a666cc18
+	* src/cms.asn (OtherRecipientInfo,KEMRecipientInfo): New.
+	* src/keyinfo.c (pkalgo_t): Add PKALGO_MLKEM768 and MLKEM1024.
+	(pk_algo_table): Add some composite ML-KEM infos.
+	(_ksba_keyinfo_to_sexp): Support composite algos.  Use gpgrt based
+	logging.
+	* src/cms-parser.c (_ksba_cms_parse_enveloped_data_part_1): Allow for
+	  other ICVlen values.
+	* src/cms.c: Include der-parser.h.
+	(ksba_cms_get_issuer_serial): Factor all code out to ...
+	(ksba_cms_get_recp_ident): new.
+	(ksba_cms_get_enc_val): Support OtherRecipientInfo "ori".
+
+	* tests/t-cms-parser.c (one_file): Also print an SKI.
+
+2026-10-27  Werner Koch  <wk@gnupg.org>
+
+	Add new helper functions and replace some code.
+	+ commit 2ad2f17fa0fbe84848b725572007dd8de7dc4c78
+	* src/oid.c (_ksba_map_wrap_algo): New.
+	(_ksba_map_kdf_algo): New.
+	* src/util.c (_ksba_sexp_from_buffer): New.
+	* src/util.h (sexp_from_buffer): New macro.
+	* src/cert.c (ksba_cert_get_serial): Replace some code by new function.
+	(ksba_cert_get_auth_key_id): Ditto.
+	(get_simple_octet_string_ext): Ditto.
+	* src/crl.c (ksba_crl_get_auth_key_id): Ditto.
+	(ksba_crl_get_crl_number): Ditto.
+	(parse_crl_entry): Ditto.
+	* src/ocsp.c (ksba_ocsp_get_responder_id): Ditto.
+
+	* src/der-parser.c (ksba_parser_skip): Replace assert by a more
+	  informative diagnostic.
+
+2026-10-23  Werner Koch  <wk@gnupg.org>
+
+	New set of public functions to parse DER data.
+	+ commit 6d66fba22dc2ccd988958c47eb76646a92e58572
+	* src/der-parser.c: New.  Code taken from gnupg's tls-parser.c.
+	* src/der-parser.h: New.
+	* src/ksba.h.in (ksba_parser_info_t): New.
+	(ksba_parser_t): New.
+	(struct ksba_tlv_s, ksba_tlv_t): New.
+	(_ksba_parser_new): New function.
+	(_ksba_parser_release): New function.
+	(_ksba_parser_next): New function.
+	(ksba_parser_new): New macro.
+	(ksba_parser_release): New macro.
+	(ksba_parser_next): New macro.
+	(ksba_parser_skip: New function.
+	(ksba_parser_getnumber): New function.
+	(ksba_parser_getstring): New function.
+	(ksba_parser_setflag): New function.
+	(ksba_expect_sequence): New function.
+	(ksba_expect_context_tag): New function.
+	(ksba_expect_set): New function.
+	(ksba_expect_object): New function.
+	(ksba_expect_octet_string): New function.
+	(ksba_expect_integer): New function.
+	(ksba_expect_object_id): New function.
+	(ksba_expect_null): New function.
+	(ksba_parse_tag): New function.
+	* src/libksba.def, src/libksba.vers:  Add new functions.
+	* src/visibility.c, src/visibility.h: Ditto.
+
+2026-10-12  Werner Koch  <wk@gnupg.org>
+
+	Allow ML-DSA CMS signature creation.
+	+ commit 071c7b84dca96db1fe6a647910dbd5c69ac92e1d
+	* src/cms.c (build_signed_data_rest): Support ML-DSA.
+	* src/keyinfo.c (pk_algo_table): Fix dotted-decmal OID for dilithium5.
+
+	Add support ML-DSA as specified by RFC-9881.
+	+ commit ce2f471e59cd7e2bca0a4ff6c6eb08c810fcbeac
+	* src/keyinfo.c (PKALGO_MLDSA65, PKALGO_MLDSA87): New.
+	(pk_algo_table): Add them.
+	(sig_algo_table): Ditto.
+	(_ksba_keyinfo_from_sexp): Handle new algos.
+
+	* tests/samples/mldsa65-rfc9881.crt: Add sample
+	* tests/samples/mldsa87-rfc9881.crt: Add sample.
+
+2026-10-09  NIIBE Yutaka  <gniibe@fsij.org>
+
+	Fix _ksba_asn_expand_tree with cache table.
+	+ commit 9ccbafd9b26b2971442de2f2f431f553fe15284a
+	* configure.ac (tdestroy): Add the check.
+	* src/asn1-func.c (resolve_identifier): Add an argument which is a
+	pointer to the cache table.
+	(find_node): Change the third argument to CACHE_P, a pointer to the
+	cache table.
+	(_ksba_asn_find_node): Follow the change of find_node.
+	[!HAVE_TDESTROY] (node_t, t_search, free_fn_t, t_destroy_internal)
+	(t_destroy): New.
+	(cache_entry, compare_cache_entry, cache_search, cache_free_entry)
+	(cache_destroy): New.
+	(resolve_identifier): Adding an argument, use the cache table.
+	(do_expand_tree): Add an argument which is a pointer to the cache
+	table.
+	(_ksba_asn_expand_tree): Use the cache table.
+
+2026-10-06  NIIBE Yutaka  <gniibe@fsij.org>
+
+	Fix cleanup with release_ocsp_extensions.
+	+ commit c5dc198f571c26b70a6443ac9a2809d4eea16df2
+	* src/ocsp.c (ksba_ocsp_parse_response): Clear field
+	after calling release_ocsp_extensions.
+
+	Fix attribute to string for UCS4 and UCS2.
+	+ commit 4561696808f864fd396d6401d8779d31b0bcf6c1
+	* src/dn.c (append_ucs4_value): Use the value[3].
+	(append_ucs2_value): Use the value[1].
+
+	Fix attribute to string OOB for UCS2 and UCS4.
+	+ commit 7946bf2a12eb87027e867cec667caaff6ecb701d
+	* src/dn.c (append_ucs4_value): Detect the invalid length correctly.
+	(append_ucs2_value): Likewise.
+
+	Fix attribute to string for UCS2 and UCS4 for a space at the end.
+	+ commit 930a51e8bf140ff042a059a89a4fd4ec44071926
+	* src/dn.c (append_ucs4_value): Fix the condition.
+	(append_ucs2_value): Likewise.
+
+2026-10-05  NIIBE Yutaka  <gniibe@fsij.org>
+
+	Fix attribute to string for escaping a space at the end.
+	+ commit e748fd1e774e8d8a13e1960df727b3fd544bf03b
+	* src/dn.c (append_utf8_value): Put a space at the end correctly.
+	(append_latin1_value, append_ucs4_value): Likewise.
+	(append_ucs2_value): Likewise.
+
+2026-09-02  NIIBE Yutaka  <gniibe@fsij.org>
+
+	build: Use @FGREP@ by configure for ksba-config.
+	+ commit 5af016aa8226766563fef2d18f2c13e5eba02b0d
+	* configure.ac (AC_PROG_FGREP): Add.
+	* src/ksba-config.in: Use @FGREP@.
+
 2026-08-24  Werner Koch  <wk@gnupg.org>
 
 	Release 1.8.1.

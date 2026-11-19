@@ -46,11 +46,11 @@
 static const struct {
   const char *name;
   int source; /* 0 = unknown
-                 1 = rfc2253
-                 2 = David Chadwick, July 2003
-                 <draft-ietf-pkix-dnstrings-02.txt>
-                 3 = Peter Gutmann
-              */
+               * 1 = rfc2253  -- these are the canonical names.
+               * 2 = David Chadwick, July 2003
+               *     <draft-ietf-pkix-dnstrings-02.txt>
+               * 3 = Peter Gutmann
+               */
   const char *description;
   size_t      oidlen;
   const unsigned char *oid;  /* DER encoded OID.  */
@@ -152,6 +152,7 @@ append_utf8_value (const unsigned char *value, size_t length,
   const unsigned char *s;
   size_t n;
   int i, nmore;
+  int space_at_the_end = 0;
 
   if (length && (*value == ' ' || *value == '#'))
     {
@@ -163,9 +164,7 @@ append_utf8_value (const unsigned char *value, size_t length,
     }
   if (length && value[length-1] == ' ')
     {
-      tmp[0] = '\\';
-      tmp[1] = ' ';
-      put_stringbuf_mem (sb, tmp, 2);
+      space_at_the_end = 1;
       length--;
     }
 
@@ -176,7 +175,7 @@ append_utf8_value (const unsigned char *value, size_t length,
       if (s != value)
         append_quoted (sb, value, s-value, 0);
       if (n==length)
-        return; /* ready */
+        break; /* ready */
       if (!(*s & 0x80))
         nmore = 0; /* Not expected here: high bit not set.  */
       else if ( (*s & 0xe0) == 0xc0 ) /* 110x xxxx */
@@ -212,6 +211,13 @@ append_utf8_value (const unsigned char *value, size_t length,
           put_stringbuf_mem (sb, tmp, i);
         }
     }
+
+  if (space_at_the_end)
+    {
+      tmp[0] = '\\';
+      tmp[1] = ' ';
+      put_stringbuf_mem (sb, tmp, 2);
+    }
 }
 
 /* Append VALUE of LENGTH and TYPE to SB.  Do character set conversion
@@ -223,6 +229,7 @@ append_latin1_value (const unsigned char *value, size_t length,
   unsigned char tmp[2];
   const unsigned char *s;
   size_t n;
+  int space_at_the_end = 0;
 
   if (length && (*value == ' ' || *value == '#'))
     {
@@ -234,9 +241,7 @@ append_latin1_value (const unsigned char *value, size_t length,
     }
   if (length && value[length-1] == ' ')
     {
-      tmp[0] = '\\';
-      tmp[1] = ' ';
-      put_stringbuf_mem (sb, tmp, 2);
+      space_at_the_end = 1;
       length--;
     }
 
@@ -247,12 +252,19 @@ append_latin1_value (const unsigned char *value, size_t length,
       if (s != value)
         append_quoted (sb, value, s-value, 0);
       if (n==length)
-        return; /* ready */
+        break; /* ready */
       assert ((*s & 0x80));
       tmp[0] = 0xc0 | ((*s >> 6) & 3);
       tmp[1] = 0x80 | ( *s & 0x3f );
       put_stringbuf_mem (sb, tmp, 2);
       n++; s++;
+    }
+
+  if (space_at_the_end)
+    {
+      tmp[0] = '\\';
+      tmp[1] = ' ';
+      put_stringbuf_mem (sb, tmp, 2);
     }
 }
 
@@ -267,21 +279,21 @@ append_ucs4_value (const unsigned char *value, size_t length,
   size_t n;
   unsigned int c;
   int i;
+  int space_at_the_end = 0;
 
   if (length>3 && !value[0] && !value[1] && !value[2]
       && (value[3] == ' ' || value[3] == '#'))
     {
       tmp[0] = '\\';
-      tmp[1] = *value;
+      tmp[1] = value[3];
       put_stringbuf_mem (sb, tmp, 2);
       value += 4;
       length -= 4;
     }
-  if (length>3 && !value[0] && !value[1] && !value[2] && value[3] == ' ')
+  if (!(length & 3) && length >= 4 && !value[length-4] && !value[length-3]
+      && !value[length-2] && value[length-1] == ' ')
     {
-      tmp[0] = '\\';
-      tmp[1] = ' ';
-      put_stringbuf_mem (sb, tmp, 2);
+      space_at_the_end = 1;
       length -= 4;
     }
 
@@ -293,8 +305,8 @@ append_ucs4_value (const unsigned char *value, size_t length,
       if (s != value)
         append_quoted (sb, value, s-value, 3);
       if (n>=length)
-        return; /* ready */
-      if (n < 4)
+        break; /* ready */
+      if (length - n < 4)
         { /* This is an invalid encoding - better stop after adding
              one impossible characater */
           put_stringbuf_mem (sb, "\xff", 1);
@@ -343,6 +355,13 @@ append_ucs4_value (const unsigned char *value, size_t length,
         }
       put_stringbuf_mem (sb, tmp, i);
     }
+
+  if (space_at_the_end)
+    {
+      tmp[0] = '\\';
+      tmp[1] = ' ';
+      put_stringbuf_mem (sb, tmp, 2);
+    }
 }
 
 /* Append VALUE of LENGTH and TYPE to SB.  Do UCS-2 to utf conversion
@@ -356,21 +375,21 @@ append_ucs2_value (const unsigned char *value, size_t length,
   size_t n;
   unsigned int c;
   int i;
+  int space_at_the_end = 0;
 
   if (length>1 && !value[0] && (value[1] == ' ' || value[1] == '#'))
     {
       tmp[0] = '\\';
-      tmp[1] = *value;
+      tmp[1] = value[1];
       put_stringbuf_mem (sb, tmp, 2);
       value += 2;
       length -= 2;
     }
-  if (length>1 && !value[0] && value[1] == ' ')
+  if (!(length & 1) && length >= 2
+      && !value[length-2] && value[length-1] == ' ')
     {
-      tmp[0] = '\\';
-      tmp[1] = ' ';
-      put_stringbuf_mem (sb, tmp, 2);
-      length -=2;
+      space_at_the_end = 1;
+      length -= 2;
     }
 
   for (s=value, n=0;;)
@@ -380,12 +399,12 @@ append_ucs2_value (const unsigned char *value, size_t length,
       if (s != value)
         append_quoted (sb, value, s-value, 1);
       if (n>=length)
-        return; /* ready */
-      if (n < 2)
+        break; /* ready */
+      if (length - n < 2)
         { /* This is an invalid encoding - better stop after adding
              one impossible characater */
           put_stringbuf_mem (sb, "\xff", 1);
-          return;
+          break;
         }
       c  = *s++ << 8;
       c |= *s++;
@@ -404,30 +423,31 @@ append_ucs2_value (const unsigned char *value, size_t length,
         }
       put_stringbuf_mem (sb, tmp, i);
     }
+
+  if (space_at_the_end)
+    {
+      tmp[0] = '\\';
+      tmp[1] = ' ';
+      put_stringbuf_mem (sb, tmp, 2);
+    }
 }
 
 
-/* Append attribute and value.  ROOT is the sequence */
+/* Assume DER,DERLEN is the OID and print it to the SB.  Also returns
+ * a flag to request hex encoding at R_USE_HEX.  */
 static gpg_error_t
-append_atv (const unsigned char *image, AsnNode root, struct stringbuf *sb)
+append_atv_oid (const unsigned char *der, size_t derlen, struct stringbuf *sb,
+                int *r_use_hex)
 {
-  AsnNode node = root->down;
-  const char *name;
-  int use_hex = 0;
+  const char *name = NULL;
   int i;
 
-  if (!node || node->type != TYPE_OBJECT_ID)
-    return gpg_error (GPG_ERR_UNEXPECTED_TAG);
-  if (node->off == -1)
-    return gpg_error (GPG_ERR_NO_VALUE); /* Hmmm, this might lead to misunderstandings */
-
-  name = NULL;
+  *r_use_hex = 0;
   for (i=0; oid_name_tbl[i].name; i++)
     {
       if (oid_name_tbl[i].source == 1
-          && node->len == oid_name_tbl[i].oidlen
-          && !memcmp (image+node->off+node->nhdr,
-                      oid_name_tbl[i].oid, node->len))
+          && derlen == oid_name_tbl[i].oidlen
+          && !memcmp (der, oid_name_tbl[i].oid, derlen))
         {
           name = oid_name_tbl[i].name;
           break;
@@ -441,9 +461,9 @@ append_atv (const unsigned char *image, AsnNode root, struct stringbuf *sb)
          again and use the string as last resort.  */
       char *p;
 
-      p = ksba_oid_to_str (image+node->off+node->nhdr, node->len);
+      p = ksba_oid_to_str (der, derlen);
       if (!p)
-        return gpg_error (GPG_ERR_ENOMEM);
+        return gpg_error_from_syserror ();
 
       for (i=0; *p && oid_name_tbl[i].name; i++)
         {
@@ -459,42 +479,50 @@ append_atv (const unsigned char *image, AsnNode root, struct stringbuf *sb)
       else
         {
           put_stringbuf (sb, p);
-          use_hex = 1;
+          *r_use_hex = 1;
         }
       xfree (p);
     }
   put_stringbuf (sb, "=");
-  node = node->right;
-  if (!node || node->off == -1)
-    return gpg_error (GPG_ERR_NO_VALUE);
+  return 0;
+}
 
-  switch (use_hex? 0 : node->type)
+
+/* Assume DER,DERLEN is the VALUE and print it to the SB.  TYPE gives
+ * the type; a 0 forces the use of hex encoding.  */
+static gpg_error_t
+append_atv_val (const unsigned char *der, size_t derlen, node_type_t type,
+                struct stringbuf *sb)
+{
+  int i;
+
+  switch (type)
     {
     case TYPE_UTF8_STRING:
-      append_utf8_value (image+node->off+node->nhdr, node->len, sb);
+      append_utf8_value (der, derlen, sb);
       break;
     case TYPE_PRINTABLE_STRING:
     case TYPE_IA5_STRING:
       /* we assume that wrong encodings are latin-1 */
     case TYPE_TELETEX_STRING: /* Not correct, but mostly used as latin-1 */
-      append_latin1_value (image+node->off+node->nhdr, node->len, sb);
+      append_latin1_value (der, derlen, sb);
       break;
 
     case TYPE_UNIVERSAL_STRING:
-      append_ucs4_value (image+node->off+node->nhdr, node->len, sb);
+      append_ucs4_value (der, derlen, sb);
       break;
 
     case TYPE_BMP_STRING:
-      append_ucs2_value (image+node->off+node->nhdr, node->len, sb);
+      append_ucs2_value (der, derlen, sb);
       break;
 
     case 0: /* forced usage of hex */
     default:
       put_stringbuf (sb, "#");
-      for (i=0; i < node->len; i++)
+      for (i=0; i < derlen; i++)
         {
           char tmp[3];
-          snprintf (tmp, sizeof tmp, "%02X", image[node->off+node->nhdr+i]);
+          snprintf (tmp, sizeof tmp, "%02X", der[i]);
           put_stringbuf (sb, tmp);
         }
       break;
@@ -502,6 +530,35 @@ append_atv (const unsigned char *image, AsnNode root, struct stringbuf *sb)
 
   return 0;
 }
+
+
+/* Append attribute and value.  ROOT is the sequence.  This is the
+ * legacy version which works on an AsnNode.  */
+static gpg_error_t
+append_atv (const unsigned char *image, AsnNode root, struct stringbuf *sb)
+{
+  gpg_error_t err;
+  AsnNode node = root->down;
+  int use_hex;
+
+  if (!node || node->type != TYPE_OBJECT_ID)
+    return gpg_error (GPG_ERR_UNEXPECTED_TAG);
+  if (node->off == -1)
+    return gpg_error (GPG_ERR_NO_VALUE); /* Hmmm, this might lead to
+                                          * misunderstandings */
+
+  err = append_atv_oid (image+node->off+node->nhdr, node->len, sb, &use_hex);
+  if (err)
+    return err;
+
+  node = node->right;
+  if (!node || node->off == -1)
+    return gpg_error (GPG_ERR_NO_VALUE);
+
+  return append_atv_val (image+node->off+node->nhdr, node->len,
+                         use_hex? 0 : node->type, sb);
+}
+
 
 static gpg_error_t
 dn_to_str (const unsigned char *image, AsnNode root, struct stringbuf *sb)
@@ -570,50 +627,110 @@ _ksba_dn_to_str (const unsigned char *image, AsnNode node, char **r_string)
   return err;
 }
 
-
-/* Create a new decoder and run it for the given element */
-/* Fixme: this code is duplicated from cms-parser.c */
+
+/* Worker function for _ksba_dn_from_der.  */
 static gpg_error_t
-create_and_run_decoder (ksba_reader_t reader, const char *elem_name,
-                        AsnNode *r_root,
-                        unsigned char **r_image, size_t *r_imagelen)
+dn_from_der (ksba_parser_t parser, struct stringbuf *sb)
 {
   gpg_error_t err;
-  ksba_asn_tree_t crl_tree;
-  BerDecoder decoder;
+  const unsigned char *buf;
+  size_t buflen;
+  struct ksba_tlv_s tlv;
+  size_t level;
+  int usehex, any;
 
-  err = ksba_asn_create_tree ("tmttv2", &crl_tree);
-  if (err)
-    return err;
-
-  decoder = _ksba_ber_decoder_new ();
-  if (!decoder)
+  if ((err = ksba_parser_next (parser)))
+    goto leave;
+  if ((err = ksba_expect_sequence (parser)))
+    goto leave;
+  any = 0;
+  level = ksba_parser_getnumber (parser, KSBA_PARSER_LEVEL);
+  while (!(err = ksba_parser_next (parser))
+         && level == ksba_parser_getnumber (parser, KSBA_PARSER_LEVEL))
     {
-      ksba_asn_tree_release (crl_tree);
-      return gpg_error (GPG_ERR_ENOMEM);
-    }
+      if ((err = ksba_expect_set (parser)))
+        goto leave;
+      if ((err = ksba_parser_next (parser)))
+        goto leave;
+      if ((err = ksba_expect_sequence (parser)))
+        goto leave;
+      if ((err = ksba_parser_next (parser)))
+        goto leave;
+      if ((err = ksba_expect_object_id (parser, &buf, &buflen)))
+        goto leave;
 
-  err = _ksba_ber_decoder_set_reader (decoder, reader);
-  if (err)
+      if (any)
+        put_stringbuf (sb, "\x01"); /* to be replaced by ',' */
+      else
+        any = 1;
+      if ((err = append_atv_oid (buf, buflen, sb, &usehex)))
+        goto leave;
+      if ((err = ksba_parser_next (parser)))
+        goto leave;
+      ksba_parser_get_tag (parser, &tlv);
+      if ((err = ksba_expect_object (parser, tlv.cls, tlv.tag, &buf, &buflen)))
+        goto leave;
+      if ((err = append_atv_val (buf, buflen, usehex? 0:tlv.tag, sb)))
+        goto leave;
+    }
+  if (!err)
+    ksba_parser_setflag (parser, KSBA_PARSER_PENDING);
+  else if (gpg_err_code (err) == GPG_ERR_EOF)
+    err = 0;
+
+ leave:
+  return err;
+}
+
+
+/* This function is an alternative to _ksba_dn_to_str which works on a
+ * DER parser context instead of the AsnNode structure.  */
+gpg_error_t
+_ksba_dn_from_der (ksba_parser_t tlv, char **r_string)
+{
+  gpg_error_t err;
+  struct stringbuf sb;
+  char *tmpstr, *d, *s;
+  int any;
+
+  *r_string = NULL;
+
+  init_stringbuf (&sb, 100);
+  err = dn_from_der (tlv, &sb);
+  if (!err)
     {
-      ksba_asn_tree_release (crl_tree);
-      _ksba_ber_decoder_release (decoder);
-      return err;
+      tmpstr = get_stringbuf (&sb);
+      if (!tmpstr)
+        err = gpg_error_from_syserror ();
+      else if (!*tmpstr)
+        { /* Empty result - that is easy.  */
+          *r_string = tmpstr;
+          tmpstr = NULL;
+        }
+      else if (!(*r_string = xtrymalloc (strlen (tmpstr)+1)))
+        err = gpg_error_from_syserror ();
+      else
+        { /* Revert the string and insert the commas */
+          d = *r_string;
+          any = 0;
+          for (s = tmpstr + strlen (tmpstr) - 1; s > tmpstr; s--)
+            if (*s == '\x01')
+              {
+                *s = 0; /* Terminate so that the next stpcpy works.  */
+                if (any)
+                  *d++ = ',';
+                else
+                  any = 1;
+                d = stpcpy (d, s+1);
+              }
+          if (any)
+            *d++ = ',';
+          stpcpy (d, s);
+        }
+      xfree (tmpstr);
     }
+  deinit_stringbuf (&sb);
 
-  err = _ksba_ber_decoder_set_module (decoder, crl_tree);
-  if (err)
-    {
-      ksba_asn_tree_release (crl_tree);
-      _ksba_ber_decoder_release (decoder);
-      return err;
-    }
-
-  err = _ksba_ber_decoder_decode (decoder, elem_name, 0,
-                                  r_root, r_image, r_imagelen);
-
-  _ksba_ber_decoder_release (decoder);
-  ksba_asn_tree_release (crl_tree);
   return err;
 }
 
@@ -622,48 +739,34 @@ gpg_error_t
 _ksba_derdn_to_str (const unsigned char *der, size_t derlen, char **r_string)
 {
   gpg_error_t err;
-  AsnNode root;
-  unsigned char *image;
-  size_t imagelen;
-  ksba_reader_t reader;
+  ksba_parser_t tlv;
 
-  err = ksba_reader_new (&reader);
-  if (err)
-    return err;
-  err = ksba_reader_set_mem (reader, der, derlen);
-  if (err)
-    {
-      ksba_reader_release (reader);
-      return err;
-    }
-  err = create_and_run_decoder (reader,
-                                "TMTTv2.CertificateList.tbsCertList.issuer",
-                                &root, &image, &imagelen);
-  ksba_reader_release (reader);
-  if (!err)
-    {
-      err = _ksba_dn_to_str (image, root->down, r_string);
-      _ksba_asn_release_nodes (root);
-      xfree (image);
-    }
+  tlv = ksba_parser_new (der, derlen, 1, NULL);
+  if (!tlv)
+    return gpg_error_from_syserror ();
+
+  err = _ksba_dn_from_der (tlv, r_string);
+  ksba_parser_release (tlv);
+
   return err;
 }
 
+
 
 /*
-   Convert a string back to DN
-*/
+ *  Convert a string back to DN
+ */
 
 /* Count the number of bytes in a quoted string, return a pointer to
-   the character after the string or NULL in case of an paring error.
-   The number of bytes needed to store the string verbatim will be
-   return as RESULT.  With V2COMAP true, the string is assumed to be
-   in v2 quoting (but w/o the leading quote character)
- */
+ * the character after the string or NULL in case of an parsing error.
+ * The number of bytes needed to store the string verbatim will be
+ * return as RESULT.  With V2COMPAT true, the string is assumed to be
+ * in v2 quoting (but w/o the leading quote character).  */
 static const char *
-count_quoted_string (const char *string, size_t *result,
+count_quoted_string (const char *string_arg, size_t *result,
                      int v2compat, int *stringtype)
 {
+  const unsigned char *string = string_arg;
   const unsigned char *s;
   int nbytes = 0;
   int highbit = 0;
@@ -724,8 +827,18 @@ count_quoted_string (const char *string, size_t *result,
         }
     }
 
-  /* Fixme: Should be remove spaces or white spces from the end unless
-     they are not escaped or we are in v2compat mode?  See TODO */
+  /* Unless we are in v2compat mode we trim all trailing spaces up
+   * until we see an escaped space while scanning backwards.  */
+  if (!v2compat)
+    {
+      while (s > string && s[-1] == ' '  && nbytes)
+        {
+          s--;
+          if (s > string && s[-1] == '\\')
+            break;  /* escaped space found.  */
+          nbytes--;
+        }
+    }
 
   if (highbit || nonprint)
     *stringtype = TYPE_UTF8_STRING;
@@ -887,7 +1000,7 @@ parse_rdn (const unsigned char *string, const char **endp,
     return gpg_error (GPG_ERR_INV_NAME);
 
   s++;
-  while (*s == ' ')
+  while (*s == ' ')  /* Skip leading spaces from the value.  */
     s++;
   string = s;
 
@@ -1145,7 +1258,8 @@ _ksba_dn_from_str (const char *string, char **rbuf, size_t *rlength)
 }
 
 
-
+/* Note that this function will emit only canonical names and uses the
+ * OIDS for the other names.  This is required for consistency.  */
 gpg_error_t
 ksba_dn_der2str (const void *der, size_t derlen, char **rstring)
 {
