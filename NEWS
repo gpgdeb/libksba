@@ -1,3 +1,13 @@
+Noteworthy changes in version 1.9.2 (2026-12-07) [C25/A17/R2]
+------------------------------------------------
+
+ * Fix possible _ksba_asntime_to_iso out-of-bounds read.  [T8587]
+
+ * Reject CRLs with an empty revokedCertificates sequence.  [T8587]
+
+ Release-info: https://dev.gnupg.org/T8566
+
+
 Noteworthy changes in version 1.9.1 (2026-11-19) [C25/A17/R1]
 ------------------------------------------------
 

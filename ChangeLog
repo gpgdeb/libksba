@@ -1,3 +1,36 @@
+2026-12-07  Werner Koch  <wk@gnupg.org>
+
+	Release 1.9.2.
+	+ commit 63dc48f797d10b1db30da8fe5158414e259d1a3d
+
+
+2026-12-02  NIIBE Yutaka  <gniibe@fsij.org>
+
+	Reject CRLs with an empty revokedCertificates sequence.
+	+ commit 04637f2561ad90ad147499250933aee12eca8354
+	* src/crl.c (parse_to_next_update): Reject if empty.
+
+	Propagate an error of _ksba_asntime_to_iso correctly.
+	+ commit bf2cec4c5ca3e71ef1149463010ad320022fd797
+	* src/crl.c (parse_to_next_update): Raise an error when
+	_ksba_asntime_to_iso fails.
+	(parse_crl_entry): Likewise.
+
+2026-12-02  NIIBE Yutaka  <gniibe@fsij.org>
+	    Hongbo Wen, UCSB PLSE https://ucsbplse.github.io/
+
+	Fix possible _ksba_asntime_to_iso out-of-bounds read.
+	+ commit 03edf35d67dc7b4ce21c7ddd06838d22df6aa1f7
+	* src/time.c (_ksba_asntime_to_iso): Avoid out-of-bounds read to check
+	final 'Z'.
+
+2026-12-01  NIIBE Yutaka  <gniibe@fsij.org>
+
+	Fix _ksba_asntime_to_iso for GeneralizedTime.
+	+ commit 7ce3bed3439b7afc3828b25624092ef87c9f5cad
+	* src/time.c (_ksba_asntime_to_iso): Fix the case of GeneralizedTime
+	without seconds.
+
 2026-11-19  Werner Koch  <wk@gnupg.org>
 
 	Release 1.9.1.

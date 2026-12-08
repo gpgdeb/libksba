@@ -928,8 +928,10 @@ parse_to_next_update (ksba_crl_t crl)
   if (err)
     return err;
   HASH (tmpbuf, ti.nhdr+ti.length);
-  _ksba_asntime_to_iso (tmpbuf+ti.nhdr, ti.length,
-                        ti.tag == TYPE_UTC_TIME, crl->this_update);
+  err = _ksba_asntime_to_iso (tmpbuf+ti.nhdr, ti.length,
+                              ti.tag == TYPE_UTC_TIME, crl->this_update);
+  if (err)
+    return err;
 
   /* Read the optional nextUpdate time.  */
   err = _ksba_ber_read_tl (crl->reader, &ti);
@@ -955,8 +957,10 @@ parse_to_next_update (ksba_crl_t crl)
       if (err)
         return err;
       HASH (tmpbuf, ti.nhdr+ti.length);
-      _ksba_asntime_to_iso (tmpbuf+ti.nhdr, ti.length,
-                            ti.tag == TYPE_UTC_TIME, crl->next_update);
+      err = _ksba_asntime_to_iso (tmpbuf+ti.nhdr, ti.length,
+                                  ti.tag == TYPE_UTC_TIME, crl->next_update);
+      if (err)
+        return err;
       err = _ksba_ber_read_tl (crl->reader, &ti);
       if (err)
         return err;
@@ -972,12 +976,14 @@ parse_to_next_update (ksba_crl_t crl)
           if (!tbs_ndef)
             {
               if (tbs_len < ti.nhdr)
-            return gpg_error (GPG_ERR_BAD_BER);
+                return gpg_error (GPG_ERR_BAD_BER);
               tbs_len -= ti.nhdr;
               if (!ti.ndef && tbs_len < ti.length)
                 return gpg_error (GPG_ERR_BAD_BER);
               tbs_len -= ti.length;
             }
+          if (!ti.ndef && !ti.length)
+            return gpg_error (GPG_ERR_INV_CRL_OBJ);
           crl->state.have_seqseq = 1;
           crl->state.seqseq_ndef = ti.ndef;
           crl->state.seqseq_len  = ti.length;
@@ -1147,8 +1153,10 @@ parse_crl_entry (ksba_crl_t crl, int *got_entry)
     return err;
   HASH (tmpbuf, ti.nhdr+ti.length);
 
-  _ksba_asntime_to_iso (tmpbuf+ti.nhdr, ti.length,
-                        ti.tag == TYPE_UTC_TIME, crl->item.revocation_date);
+  err = _ksba_asntime_to_iso (tmpbuf+ti.nhdr, ti.length,
+                              ti.tag == TYPE_UTC_TIME, crl->item.revocation_date);
+  if (err)
+    return err;
 
   /* if there is still space we must parse the optional entryExtensions */
   if (ndef)
