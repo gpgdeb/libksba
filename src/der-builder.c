@@ -276,7 +276,7 @@ _ksba_der_add_bts (ksba_der_t d, const void *value, size_t valuelen,
 }
 
 
-/* Add (VALUE, VALUELEN) as an INTEGER to D.  If FORCE_POSITIVE iset
+/* Add (VALUE, VALUELEN) as an INTEGER to D.  If FORCE_POSITIVE is
  * set a 0 or positive number is stored regardless of what is in
  * (VALUE, VALUELEN).  */
 void
